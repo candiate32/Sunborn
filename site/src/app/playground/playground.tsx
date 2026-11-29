@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import { Shell } from "@/components/site/shell";
+import { CALM_FIELD } from "@/components/site/calm-field";
+import { FieldCanvas } from "@/components/template/field";
 import { Icon } from "@/components/site/icons";
 import { Composer, TurnView } from "@/components/site/conversation";
 import { useReducedMotion } from "@/components/site/hooks";
@@ -43,24 +45,26 @@ function PlaygroundBody() {
   return (
     <section className="pg" aria-labelledby="pg-title">
       <div className="wrap">
-        <header className="pg-head">
-          <div className="pg-title">
-            <span className="eyebrow">Playground</span>
-            <h1 className="h2" id="pg-title">
-              See the cache <em>decide.</em>
-            </h1>
-          </div>
-          <div className="pg-mode">
-            <div className="seg" role="radiogroup" aria-label="Gateway mode">
-              {(["sim", "live"] as const).map((m) => (
-                <button key={m} type="button" role="radio" aria-checked={pg.mode === m} onClick={() => switchMode(m)}>
-                  {m === "sim" ? "Simulation" : "Live gateway"}
-                </button>
-              ))}
+        <FieldCanvas field={CALM_FIELD} salt="sunborn-playground" live className="calm-stage pg-hero">
+          <header className="pg-head">
+            <div className="pg-title">
+              <span className="eyebrow">Playground</span>
+              <h1 className="h2" id="pg-title">
+                See the cache <em>decide.</em>
+              </h1>
             </div>
-            <span className="pg-mode-note">{pg.mode === "sim" ? "Runs in your browser · no key" : "Your gateway · key stays in this tab"}</span>
-          </div>
-        </header>
+            <div className="pg-mode">
+              <div className="seg" role="radiogroup" aria-label="Gateway mode">
+                {(["sim", "live"] as const).map((m) => (
+                  <button key={m} type="button" role="radio" aria-checked={pg.mode === m} onClick={() => switchMode(m)}>
+                    {m === "sim" ? "Simulation" : "Live gateway"}
+                  </button>
+                ))}
+              </div>
+              <span className="pg-mode-note">{pg.mode === "sim" ? "Runs in your browser · no key" : "Your gateway · key stays in this tab"}</span>
+            </div>
+          </header>
+        </FieldCanvas>
 
         <div className="pg-grid">
           <div className="pg-main">

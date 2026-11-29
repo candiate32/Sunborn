@@ -36,7 +36,7 @@
   inset: -1px;
   z-index: -1;
   border-radius: inherit;
-  background: radial-gradient(600px 200px at 50% 0%, rgba(255, 138, 101, 0.35), transparent 70%);
+  background: radial-gradient(600px 200px at 50% 0%, rgba(140, 200, 222, 0.35), transparent 70%);
   filter: blur(30px);
 }
 
@@ -258,7 +258,7 @@
   height: 100%;
   border-radius: 2px;
   background: linear-gradient(90deg, transparent, var(--accent));
-  box-shadow: 0 0 10px rgba(240, 96, 26, 0.7);
+  box-shadow: 0 0 10px rgba(59, 130, 160, 0.7);
   animation: turn-beam 1100ms var(--ease-io) infinite;
 }
 
@@ -274,7 +274,7 @@
 
 @keyframes turn-breathe {
   to {
-    box-shadow: 0 0 0 5px rgba(240, 96, 26, 0.18), 0 0 18px rgba(240, 96, 26, 0.45);
+    box-shadow: 0 0 0 5px rgba(59, 130, 160, 0.18), 0 0 18px rgba(59, 130, 160, 0.45);
   }
 }
 

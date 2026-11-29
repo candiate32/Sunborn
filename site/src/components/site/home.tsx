@@ -3,6 +3,8 @@
 import * as React from "react";
 import LongExposure, { type LxCase, type LxFaq, type LxService, type LxStat, type LxStep } from "@/components/template/long-exposure";
 import { Icon } from "./icons";
+import { CALM_FIELD } from "./calm-field";
+import { FieldCanvas } from "@/components/template/field";
 import { useInView, useReducedMotion } from "./hooks";
 import { usePlayground } from "./use-playground";
 import { Composer, TurnView } from "./conversation";
@@ -443,67 +445,69 @@ function PlaygroundPreview() {
           path each request takes.
         </p>
       </div>
-      <div className="window lx-rv" ref={frameRef}>
-        <div className="window-bar">
-          <span className="window-dots" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-          <span className="window-title mono">sunborn / playground</span>
-          <span className="pill" data-tone="sim">
-            <i />
-            Simulation
-          </span>
-        </div>
-        <div className="window-body">
-          <div className="window-thread" ref={threadRef} aria-live="polite">
-            {recent.length === 0 ? (
-              <div className="window-empty">
-                <span className="mono">cache: empty</span>
-                <p>The first request always goes to the model.</p>
-              </div>
-            ) : (
-              recent.map((t) => (
-                <TurnView key={t.id} turn={t} latest={t.id === pg.turns[pg.turns.length - 1]?.id} animate={!reduced} onAskAgain={(p) => pg.send(p)} />
-              ))
-            )}
+      <FieldCanvas field={CALM_FIELD} salt="sunborn-preview" live className="calm-stage lx-rv">
+        <div className="window" ref={frameRef}>
+          <div className="window-bar">
+            <span className="window-dots" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+            <span className="window-title mono">sunborn / playground</span>
+            <span className="pill" data-tone="sim">
+              <i />
+              Simulation
+            </span>
           </div>
-          <div className="window-compose">
-            <div className="chips" role="group" aria-label="Try a prompt">
-              {SCENARIOS.slice(0, 5).map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  className="chip"
-                  disabled={autoplaying || pg.pending}
-                  onClick={() => {
-                    setTouched(true);
-                    pg.send(s.prompt);
-                  }}
-                >
-                  {s.label}
-                </button>
-              ))}
+          <div className="window-body">
+            <div className="window-thread" ref={threadRef} aria-live="polite">
+              {recent.length === 0 ? (
+                <div className="window-empty">
+                  <span className="mono">cache: empty</span>
+                  <p>The first request always goes to the model.</p>
+                </div>
+              ) : (
+                recent.map((t) => (
+                  <TurnView key={t.id} turn={t} latest={t.id === pg.turns[pg.turns.length - 1]?.id} animate={!reduced} onAskAgain={(p) => pg.send(p)} />
+                ))
+              )}
             </div>
-            <Composer
-              label="Prompt for the preview playground"
-              placeholder="Ask anything, then ask it again in other words"
-              busy={pg.pending || autoplaying}
-              value={draft}
-              onChange={(v) => {
-                setTouched(true);
-                setDraft(v);
-              }}
-              onSend={(t) => {
-                setTouched(true);
-                pg.send(t);
-              }}
-              hint={<span className="mono">Simulated · no key · runs in this tab</span>}
-            />
+            <div className="window-compose">
+              <div className="chips" role="group" aria-label="Try a prompt">
+                {SCENARIOS.slice(0, 5).map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className="chip"
+                    disabled={autoplaying || pg.pending}
+                    onClick={() => {
+                      setTouched(true);
+                      pg.send(s.prompt);
+                    }}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+              <Composer
+                label="Prompt for the preview playground"
+                placeholder="Ask anything, then ask it again in other words"
+                busy={pg.pending || autoplaying}
+                value={draft}
+                onChange={(v) => {
+                  setTouched(true);
+                  setDraft(v);
+                }}
+                onSend={(t) => {
+                  setTouched(true);
+                  pg.send(t);
+                }}
+                hint={<span className="mono">Simulated · no key · runs in this tab</span>}
+              />
+            </div>
           </div>
         </div>
-      </div>
+      </FieldCanvas>
       <p className="preview-more lx-rv">
         <a className="lx-btn lx-btn-soft" href={PLAYGROUND}>
           Open the full playground

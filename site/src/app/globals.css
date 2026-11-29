@@ -17,19 +17,19 @@
   --line-2: #dce3e3;
   --line-3: #c6cfd0;
 
-  /* Accent: restrained orange, coral for light effects */
-  --accent: #f0601a;
-  --accent-ink: #c2410c;
-  --coral: #ff8a65;
-  --accent-soft: #fff3ec;
-  --accent-line: #fbd5c0;
+  /* Accent: calm glacier blue, pale cyan for light effects */
+  --accent: #3b82a0;
+  --accent-ink: #2a6680;
+  --coral: #8cc8de;
+  --accent-soft: #edf5f8;
+  --accent-line: #cfe3eb;
 
   /* Decision states */
   --hit: var(--accent);
-  --refuse: #d4342c;
-  --refuse-soft: #fdf0ef;
-  --refuse-line: #f5c9c5;
-  --pass: #1d7a52;
+  --refuse: #b4505a;
+  --refuse-soft: #f8eff0;
+  --refuse-line: #ead3d6;
+  --pass: #2f7d63;
   --pass-soft: #eef7f2;
 
   /* Type */
