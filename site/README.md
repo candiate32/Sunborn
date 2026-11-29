@@ -14,9 +14,13 @@ Layout of the code:
 
 - `src/app/globals.css` holds the design system (colour, type and motion
   tokens, buttons, nav, footer). `decision.css`, `landing.css` and
-  `playground.css` hold the styles for those parts.
-- `src/components/site/` holds the pages' components. `hero-flow.tsx` is the
-  hero canvas, `decision-path.tsx` the decision visualization, and
+  `playground.css` hold the styles for those parts, and `fx.css` the motion
+  layer (kinetic type, pointer light, marquee, journey, effects).
+- `src/components/site/` holds the pages' components. `hero-core.tsx` is the
+  3D cache hero canvas, `journey.tsx` the scroll-driven "one prompt, five
+  stages" walk-through (every value in it comes from the simulator),
+  `pixel-field.tsx` the closing canvas, `fx.tsx` the shared motion helpers,
+  `decision-path.tsx` the decision visualization, and
   `use-playground.ts` the playground state shared by the landing preview and
   the playground page.
 - `src/lib/decision.ts` turns a simulated or live result into decision stages.
@@ -24,8 +28,9 @@ Layout of the code:
   rather than guessed.
 
 Fonts (Instrument Serif, Inter, JetBrains Mono) are self-hosted through
-Fontsource. Motion is CSS plus one canvas, pauses when off screen, and is
-turned off under `prefers-reduced-motion`.
+Fontsource. Motion is CSS plus two canvases; the canvases pause when off
+screen, and everything falls back to still, readable content under
+`prefers-reduced-motion` or without JavaScript.
 
 ## Develop
 

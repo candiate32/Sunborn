@@ -70,6 +70,7 @@ export function DecisionPath({ view, animate = true, compact = false }: { view: 
             <span className="dp-node" aria-hidden="true">
               <StageGlyph state={s.state} />
               {i === end && view.outcome === "exact" ? <span className="dp-ping" /> : null}
+              {animate ? <StageFx state={s.state} end={i === end} served={served} /> : null}
             </span>
             <span className="dp-text">
               <b>{s.name}</b>
@@ -85,6 +86,30 @@ export function DecisionPath({ view, animate = true, compact = false }: { view: 
       {compact ? null : <DecisionDetail view={view} served={served} />}
     </div>
   );
+}
+
+/** One-shot effects on a node: a burst when an answer is served, a shock
+ * when reuse is refused, rings when the model is called. */
+function StageFx({ state, end, served }: { state: StageState; end: boolean; served: boolean }) {
+  if (end && served && state === "hit") {
+    return (
+      <span className="dp-burst">
+        {Array.from({ length: 10 }, (_, k) => (
+          <i key={k} style={{ "--a": `${k * 36 + (k % 2) * 12}deg`, "--r": `${k % 2 ? 26 : 38}px` } as React.CSSProperties} />
+        ))}
+      </span>
+    );
+  }
+  if (state === "refused") return <span className="dp-shock" />;
+  if (end && state === "run") {
+    return (
+      <span className="dp-rings">
+        <i />
+        <i />
+      </span>
+    );
+  }
+  return null;
 }
 
 function StageGlyph({ state }: { state: StageState }) {

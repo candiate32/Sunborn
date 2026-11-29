@@ -3,12 +3,14 @@
 import * as React from "react";
 import { BrandMark, Icon } from "./icons";
 import { useScrollReveal } from "./hooks";
+import { usePointerFx } from "./fx";
 import { BASE_PATH, REPO_URL, blob } from "@/lib/site";
 
 type Page = "home" | "playground";
 
 export function Shell({ page, children }: { page: Page; children: React.ReactNode }) {
   useScrollReveal();
+  usePointerFx();
   return (
     <>
       <a className="skip-link" href="#main">
@@ -77,7 +79,7 @@ function Nav({ page }: { page: Page }) {
             GitHub
           </a>
           {page === "home" ? (
-            <a className="btn btn-primary btn-sm" href={playground}>
+            <a className="btn btn-primary btn-sm" href={playground} data-magnetic="">
               Explore Playground
             </a>
           ) : (

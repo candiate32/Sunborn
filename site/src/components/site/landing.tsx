@@ -3,7 +3,10 @@
 import * as React from "react";
 import { Shell } from "./shell";
 import { Icon } from "./icons";
-import { HeroFlow, type HeroLabels } from "./hero-flow";
+import { HeroCore, type CoreAnchors } from "./hero-core";
+import { CountUp, Eyebrow, Marquee, SplitReveal } from "./fx";
+import { Journey } from "./journey";
+import { PixelField } from "./pixel-field";
 import { useInView, useReducedMotion } from "./hooks";
 import { usePlayground } from "./use-playground";
 import { Composer, TurnView } from "./conversation";
@@ -18,8 +21,10 @@ export function Landing() {
   return (
     <Shell page="home">
       <Hero />
+      <ReasonBand />
       <ProductPreview />
-      <HowItWorks />
+      <Journey />
+      <TwoWays />
       <Guardrails />
       <Performance />
       <Architecture />
@@ -32,20 +37,20 @@ export function Landing() {
 
 function Hero() {
   const reduced = useReducedMotion();
-  const [labels, setLabels] = React.useState<HeroLabels | null>(null);
+  const [tags, setTags] = React.useState<CoreAnchors | null>(null);
   return (
-    <section className="hero" id="top" aria-labelledby="hero-title">
+    <section className="hero hero-xl" id="top" aria-labelledby="hero-title">
       <div className="hero-art">
-        <HeroFlow reduced={reduced} onLayout={setLabels} />
-        {labels ? (
-          <div className="hero-labels" aria-hidden="true">
-            <span style={{ left: labels.cache.x, top: labels.cache.y }} data-at="cache">
+        <HeroCore reduced={reduced} onAnchors={setTags} />
+        {tags ? (
+          <div className="hero-tags" aria-hidden="true">
+            <span style={{ left: tags.cache.x, top: tags.cache.y }} data-at="cache">
               cache
             </span>
-            <span style={{ left: labels.gate.x, top: labels.gate.y }} data-at="gate">
+            <span style={{ left: tags.ring.x, top: tags.ring.y }} data-at="ring">
               guardrails
             </span>
-            <span style={{ left: labels.model.x, top: labels.model.y }} data-at="model">
+            <span style={{ left: tags.model.x, top: tags.model.y }} data-at="model">
               model
             </span>
           </div>
@@ -59,19 +64,24 @@ function Hero() {
             Open-source semantic cache for LLM APIs
             <Icon name="chevron" size={13} />
           </a>
-          <h1 className="display" id="hero-title">
-            Answer the same question <em>once.</em>
-          </h1>
+          <SplitReveal
+            as="h1"
+            className="display"
+            id="hero-title"
+            immediate
+            delay={120}
+            segs={[{ t: "Answer the same question " }, { t: "once.", em: true }]}
+          />
           <p className="lead">
             Sunborn sits between your app and the model. It serves repeated and reworded prompts from cache, and refuses to
             reuse an answer when a small change in wording changes the meaning.
           </p>
           <div className="hero-ctas">
-            <a className="btn btn-primary btn-lg" href={PLAYGROUND}>
+            <a className="btn btn-primary btn-lg" href={PLAYGROUND} data-magnetic="">
               Explore Playground
               <Icon name="arrow" size={16} />
             </a>
-            <a className="btn btn-line btn-lg" href="#how">
+            <a className="btn btn-line btn-lg" href="#how" data-magnetic="">
               How it works
             </a>
           </div>
@@ -79,7 +89,7 @@ function Hero() {
         <ul className="hero-legend" aria-label="What the animation shows">
           <li data-k="hit">
             <i />
-            Exact and semantic hits leave from cache
+            Exact and semantic hits leave from the cache
           </li>
           <li data-k="refuse">
             <i />
@@ -91,6 +101,52 @@ function Hero() {
           </li>
         </ul>
       </div>
+      <a className="hero-cue" href="#product" aria-label="Scroll to the playground preview">
+        <span aria-hidden="true">scroll</span>
+        <i aria-hidden="true" />
+      </a>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------ Reason codes */
+
+// Reason codes emitted by the decision engine in crates/sunborn-semantic/src/decision.rs.
+const REASONS_A = [
+  "SEMANTIC_SIMILARITY_MATCH",
+  "STAGE4_VERIFICATION_CASCADE_PASSED",
+  "STAGE2_STRUCTURAL_GUARDRAIL_VIOLATION",
+  "BORDERLINE_SIMILARITY_REVALIDATE",
+  "NO_SEMANTIC_CANDIDATE_FOUND",
+  "STAGE4_BELOW_CALIBRATED_SIMILARITY_BOUND",
+  "HIGH_RISK_REVALIDATE",
+];
+const REASONS_B = [
+  "CONTEXT_DIGEST_MISMATCH",
+  "STAGE3_CAUSAL_DEPENDENCY_STALE",
+  "AMBIGUOUS_SEMANTIC_CANDIDATES",
+  "STAGE2_CROSS_ENCODER_CONTRADICTION_DETECTED",
+  "STAGE2_STREAMING_OOD_DRIFT_DETECTED",
+  "STAGE2_HIGH_RISK_BUDGET_EXCEEDED",
+  "CROSS_ENCODER_CONTRADICTION",
+];
+
+function ReasonBand() {
+  return (
+    <section className="marquee-band" aria-labelledby="reasons-title">
+      <div className="wrap">
+        <h2 className="eyebrow" id="reasons-title">
+          Every decision has a reason
+        </h2>
+        <span>
+          Reason codes from{" "}
+          <a className="link" href={blob("crates/sunborn-semantic/src/decision.rs")}>
+            decision.rs
+          </a>
+        </span>
+      </div>
+      <Marquee items={REASONS_A} />
+      <Marquee items={REASONS_B} reverse />
     </section>
   );
 }
@@ -153,17 +209,15 @@ function ProductPreview() {
     <section className="section product" id="product" aria-labelledby="product-title">
       <div className="wrap">
         <div className="section-head center" data-reveal>
-          <span className="eyebrow">The playground</span>
-          <h2 className="h2" id="product-title">
-            Watch the cache decide, <em>one prompt at a time.</em>
-          </h2>
+          <Eyebrow>The playground</Eyebrow>
+          <SplitReveal className="h2" id="product-title" segs={[{ t: "Watch the cache decide, " }, { t: "one prompt at a time.", em: true }]} />
           <p className="lead">
             This is the real playground running in your browser. Ask a question, ask it again, then reword it, and follow the
             path each request takes.
           </p>
         </div>
 
-        <div className="window" ref={frameRef} data-reveal>
+        <div className="window" ref={frameRef} data-reveal data-spot="">
           <div className="window-bar">
             <span className="window-dots" aria-hidden="true">
               <i />
@@ -225,7 +279,7 @@ function ProductPreview() {
           </div>
         </div>
         <p className="center-note" data-reveal>
-          <a className="btn btn-line" href={PLAYGROUND}>
+          <a className="btn btn-line" href={PLAYGROUND} data-magnetic="">
             Open the full playground
             <Icon name="arrow" size={15} />
           </a>
@@ -241,24 +295,14 @@ function ProductPreview() {
 const EXACT_VARIANTS = ["What is the capital of France?", "what is the capital of france", "WHAT is the capital of France?!"];
 const SEM_PAIR = ["What is the capital of France?", "Tell me France's capital city"] as const;
 
-const STAGES = [
-  { n: "01", name: "Normalize", text: "The request is canonicalized so formatting differences don't create new cache keys." },
-  { n: "02", name: "Exact lookup", text: "An identical key is served from memory or Dragonfly. No model call." },
-  { n: "03", name: "Semantic lookup", text: "Otherwise Qdrant returns the nearest earlier prompt and its similarity." },
-  { n: "04", name: "Guardrails", text: "A candidate is only reused if structural checks and the risk bound agree." },
-  { n: "05", name: "Model", text: "Anything else goes to the provider, and the new answer is stored." },
-];
-
-function HowItWorks() {
+function TwoWays() {
   const sem = similarity(SEM_PAIR[0], SEM_PAIR[1]);
   return (
-    <section className="section how" id="how" aria-labelledby="how-title">
+    <section className="section how" id="reuse" aria-labelledby="reuse-title">
       <div className="wrap">
         <div className="section-head" data-reveal>
-          <span className="eyebrow">How it works</span>
-          <h2 className="h2" id="how-title">
-            Two ways to reuse an answer. <em>Both have to be right.</em>
-          </h2>
+          <Eyebrow>Two cache tiers</Eyebrow>
+          <SplitReveal className="h2" id="reuse-title" segs={[{ t: "Two ways to reuse an answer. " }, { t: "Both have to be right.", em: true }]} />
           <p className="lead">
             Every request stops at the first stage that can answer it safely. Exact matches cost nothing to verify. Semantic
             matches are only candidates until the guardrails agree.
@@ -266,7 +310,7 @@ function HowItWorks() {
         </div>
 
         <div className="how-grid">
-          <article className="how-card" data-reveal>
+          <article className="how-card" data-reveal data-spot="">
             <div className="how-card-head">
               <span className="how-tag mono">C1</span>
               <h3 className="h3">Exact caching</h3>
@@ -288,7 +332,7 @@ function HowItWorks() {
             <p className="how-foot mono">key from the playground&apos;s normalizer · no model call on a match</p>
           </article>
 
-          <article className="how-card" data-reveal style={{ "--d": "80ms" } as React.CSSProperties}>
+          <article className="how-card" data-reveal data-spot="" style={{ "--d": "80ms" } as React.CSSProperties}>
             <div className="how-card-head">
               <span className="how-tag mono" data-a="">
                 C2
@@ -317,15 +361,6 @@ function HowItWorks() {
           </article>
         </div>
 
-        <ol className="stages" data-reveal>
-          {STAGES.map((s, i) => (
-            <li key={s.n} style={{ "--i": i } as React.CSSProperties}>
-              <span className="stages-n mono">{s.n}</span>
-              <b>{s.name}</b>
-              <p>{s.text}</p>
-            </li>
-          ))}
-        </ol>
         <p className="fineprint" data-reveal>
           The playground&apos;s simulator follows this order with simplified rules: it folds case and punctuation and scores
           word overlap. The gateway canonicalizes whitespace, Unicode and the JSON body, and scores embeddings in Qdrant
@@ -365,10 +400,8 @@ function Guardrails() {
     <section className="section guard" id="guardrails" aria-labelledby="guard-title">
       <div className="wrap guard-grid">
         <div className="guard-copy" data-reveal>
-          <span className="eyebrow">Intelligent guardrails</span>
-          <h2 className="h2" id="guard-title">
-            Similar is not <em>the same.</em>
-          </h2>
+          <Eyebrow>Intelligent guardrails</Eyebrow>
+          <SplitReveal className="h2" id="guard-title" segs={[{ t: "Similar is not " }, { t: "the same.", em: true }]} />
           <p className="lead">
             A similarity score can&apos;t tell 5 km from 10 km, or “eat” from “don&apos;t eat”. Sunborn treats a semantic match as a
             proposal, then checks the parts of a prompt that change its meaning before any answer is reused.
@@ -392,7 +425,7 @@ function Guardrails() {
           </p>
         </div>
 
-        <div className="guard-demo" data-reveal style={{ "--d": "100ms" } as React.CSSProperties}>
+        <div className="guard-demo" data-reveal data-spot="" style={{ "--d": "100ms" } as React.CSSProperties}>
           <div className="guard-demo-head">
             <span className="dp-label">Try a trap</span>
             <div className="seg seg-sm" role="radiogroup" aria-label="Trap">
@@ -463,18 +496,16 @@ function Performance() {
     <section className="section perf" id="performance" aria-labelledby="perf-title">
       <div className="wrap">
         <div className="section-head" data-reveal>
-          <span className="eyebrow">Performance</span>
-          <h2 className="h2" id="perf-title">
-            Measured, <em>with the caveats attached.</em>
-          </h2>
+          <Eyebrow>Performance</Eyebrow>
+          <SplitReveal className="h2" id="perf-title" segs={[{ t: "Measured, " }, { t: "with the caveats attached.", em: true }]} />
           <p className="lead">Every number on this page comes from a result file in the repository. Follow the links to reproduce them.</p>
         </div>
 
         <div className="kpis" data-reveal>
-          <Kpi value="13,241" unit="req/s" label="Gateway throughput" note="5,000 sequential requests, release build, in-process" />
-          <Kpi value="0.070" unit="ms" label="P50 gateway overhead" note="Auth, routing, canonicalization and exact-cache admission" />
-          <Kpi value="0.166" unit="ms" label="P99 gateway overhead" note="Same run. No network or TLS in the loop" />
-          <Kpi value="0" unit="/ 200" label="Hard negatives reused" note="Held-out benchmark · precision 100%, recall 80.8%" accent />
+          <Kpi value={13241.1} decimals={0} unit="req/s" label="Gateway throughput" note="5,000 sequential requests, release build, in-process" />
+          <Kpi value={0.07} decimals={3} unit="ms" label="P50 gateway overhead" note="Auth, routing, canonicalization and exact-cache admission" />
+          <Kpi value={0.166} decimals={3} unit="ms" label="P99 gateway overhead" note="Same run. No network or TLS in the loop" />
+          <Kpi value={0} unit="/ 200" label="Hard negatives reused" note="Held-out benchmark · precision 100%, recall 80.8%" accent />
         </div>
         <p className="fineprint" data-reveal>
           Sources:{" "}
@@ -489,7 +520,7 @@ function Performance() {
         </p>
 
         <div className="perf-grid">
-          <figure className="chart" ref={ref} data-shown={shown ? "" : undefined} data-reveal>
+          <figure className="chart" ref={ref} data-shown={shown ? "" : undefined} data-reveal data-spot="">
             <figcaption>
               <b>Wrong reuses on adversarial prompt pairs</b>
               <span className="muted">False-hit rate on 30 pairs that must not share an answer. Lower is better.</span>
@@ -515,7 +546,7 @@ function Performance() {
             </p>
           </figure>
 
-          <figure className="cmp" data-reveal style={{ "--d": "100ms" } as React.CSSProperties}>
+          <figure className="cmp" data-reveal data-spot="" style={{ "--d": "100ms" } as React.CSSProperties}>
             <figcaption>
               <b>Cheap and wrong is not savings</b>
               <span className="muted">Same 25-query workload, one blended cost model.</span>
@@ -563,12 +594,28 @@ function Performance() {
   );
 }
 
-function Kpi({ value, unit, label, note, accent }: { value: string; unit: string; label: string; note: string; accent?: boolean }) {
+function Kpi({
+  value,
+  decimals = 0,
+  unit,
+  label,
+  note,
+  accent,
+}: {
+  value: number;
+  decimals?: number;
+  unit: string;
+  label: string;
+  note: string;
+  accent?: boolean;
+}) {
   return (
-    <div className="kpi" data-accent={accent ? "" : undefined}>
+    <div className="kpi" data-accent={accent ? "" : undefined} data-spot="">
       <span className="kpi-label">{label}</span>
       <span className="kpi-value">
-        <b>{value}</b>
+        <b>
+          <CountUp value={value} decimals={decimals} />
+        </b>
         <span className="mono">{unit}</span>
       </span>
       <span className="kpi-note">{note}</span>
@@ -583,10 +630,12 @@ function Architecture() {
     <section className="section arch" id="architecture" aria-labelledby="arch-title">
       <div className="wrap">
         <div className="section-head" data-reveal>
-          <span className="eyebrow">Technical architecture</span>
-          <h2 className="h2" id="arch-title">
-            One gateway, <em>drop-in</em> for the APIs you already call.
-          </h2>
+          <Eyebrow>Technical architecture</Eyebrow>
+          <SplitReveal
+            className="h2"
+            id="arch-title"
+            segs={[{ t: "One gateway, " }, { t: "drop-in", em: true }, { t: " for the APIs you already call." }]}
+          />
           <p className="lead">
             An async Rust gateway speaks the OpenAI and Anthropic message formats. Point an existing client at it and every
             response carries <code className="inline">sunborn_cached</code> and <code className="inline">sunborn_tier</code>.
@@ -714,24 +763,28 @@ docker compose -f deploy/docker-compose.yml up -d --build`}</code>
 /* --------------------------------------------------------------- Final CTA */
 
 function FinalCta() {
+  const reduced = useReducedMotion();
   return (
-    <section className="cta" aria-labelledby="cta-title">
-      <div className="cta-glow" aria-hidden="true" />
-      <div className="wrap cta-in" data-reveal>
-        <h2 className="h2" id="cta-title">
-          Send a prompt. Then send it <em>in other words.</em>
-        </h2>
-        <p className="lead">The playground runs in your browser with no key. Switch to Live mode to try a gateway you run yourself.</p>
-        <div className="hero-ctas">
-          <a className="btn btn-primary btn-lg" href={PLAYGROUND}>
+    <section className="cta cta-xl" aria-labelledby="cta-title">
+      <PixelField reduced={reduced} />
+      <div className="wrap cta-in">
+        <SplitReveal className="h2" id="cta-title" segs={[{ t: "Send a prompt. Then send it " }, { t: "in other words.", em: true }]} />
+        <p className="lead" data-reveal>
+          The playground runs in your browser with no key. Switch to Live mode to try a gateway you run yourself.
+        </p>
+        <div className="hero-ctas" data-reveal>
+          <a className="btn btn-primary btn-lg" href={PLAYGROUND} data-magnetic="">
             Explore Playground
             <Icon name="arrow" size={16} />
           </a>
-          <a className="btn btn-line btn-lg" href={REPO_URL}>
+          <a className="btn btn-line btn-lg" href={REPO_URL} data-magnetic="">
             <Icon name="github" size={16} />
             View the source
           </a>
         </div>
+        <span className="cta-hint" aria-hidden="true">
+          {reduced ? "\u00a0" : "move · click anywhere"}
+        </span>
       </div>
     </section>
   );

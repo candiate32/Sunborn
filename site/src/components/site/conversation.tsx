@@ -61,6 +61,9 @@ export function TurnView({
                 <span className="turn-spinner" aria-hidden="true" />
                 {turn.mode === "sim" ? "Checking the cache" : `Waiting for your gateway · ${turn.model}`}
               </span>
+              <span className="turn-beam" aria-hidden="true">
+                <i />
+              </span>
               <span className="shimmer" style={{ width: "86%" }} />
               <span className="shimmer" style={{ width: "62%" }} />
             </div>

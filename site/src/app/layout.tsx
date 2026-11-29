@@ -8,6 +8,7 @@ import "./globals.css";
 import "./decision.css";
 import "./landing.css";
 import "./playground.css";
+import "./fx.css";
 
 export const metadata: Metadata = {
   title: "Sunborn: semantic caching for LLM APIs",
