@@ -133,7 +133,7 @@
   display: block;
   height: 10px;
   border-radius: 4px;
-  background: linear-gradient(90deg, var(--bg-3) 0%, #fbe4d7 40%, var(--bg-3) 80%);
+  background: linear-gradient(90deg, var(--bg-3) 0%, #eceff0 40%, var(--bg-3) 80%);
   background-size: 200% 100%;
   animation: shimmer 1.3s linear infinite;
 }
@@ -179,7 +179,7 @@
 
 .composer:focus-within {
   border-color: var(--accent-line);
-  box-shadow: 0 0 0 4px rgba(240, 96, 26, 0.1), 0 14px 36px -18px rgba(240, 96, 26, 0.45);
+  box-shadow: 0 0 0 4px rgba(111, 119, 124, 0.1), 0 14px 36px -18px rgba(40, 44, 48, 0.3);
 }
 
 .composer textarea {
@@ -432,7 +432,7 @@
 }
 
 .pg-next:hover:not(:disabled) {
-  background: #ffe6d6;
+  background: #eceff0;
 }
 
 .pg-next:disabled {
@@ -741,7 +741,7 @@
 .live-fields input:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(240, 96, 26, 0.14);
+  box-shadow: 0 0 0 3px rgba(111, 119, 124, 0.14);
 }
 
 .live-test {

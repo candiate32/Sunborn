@@ -260,3 +260,61 @@ html[data-reveal="in-page"]::view-transition-old(root) {
     navigation: none;
   }
 }
+
+/* ---------- Playground palette: quiet neutrals, a faint red and white rim ---------- */
+
+.pg,
+.window {
+  --accent: #6f777c;
+  --accent-ink: #3e4549;
+  --coral: #dfe3e5;
+  --accent-soft: #f2f4f5;
+  --accent-line: #e1e5e7;
+  --hit: var(--accent);
+  --refuse: #b24a52;
+  --refuse-soft: #fbf3f3;
+  --refuse-line: #efdadc;
+  --rim-red: rgba(212, 70, 70, 0.32);
+}
+
+/* The bot's mark: a white point with a faint red glow, no orange. */
+.pg .turn-who-s i,
+.window .turn-who-s i {
+  background: #fff;
+  box-shadow: 0 0 8px var(--rim-red);
+}
+
+.pg-hero .eyebrow::before {
+  background: #fff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+}
+
+/* Red and white light caught along the edges of the glass window. */
+.glass-stage .window {
+  border-color: transparent;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06) 45%, rgba(255, 255, 255, 0.12)) padding-box,
+    linear-gradient(135deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.12) 28%, rgba(222, 72, 72, 0.45) 52%, rgba(255, 255, 255, 0.14) 74%, rgba(255, 255, 255, 0.75)) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 0 40px rgba(255, 255, 255, 0.05),
+    0 0 90px -40px rgba(222, 72, 72, 0.18),
+    0 50px 120px -50px rgba(0, 0, 0, 0.8);
+}
+
+/* The same rim, very faint, on the white surfaces of the playground. */
+.pg .composer,
+.pg .turn-path,
+.pg .card,
+.window .composer,
+.window .turn-path {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(125deg, var(--rim-red), rgba(255, 255, 255, 0) 30%, var(--line-2) 50%, rgba(255, 255, 255, 0) 70%, var(--rim-red)) border-box;
+}
+
+.pg .composer:focus-within,
+.window .composer:focus-within {
+  box-shadow: 0 0 0 4px rgba(212, 70, 70, 0.06), 0 14px 36px -18px rgba(40, 44, 48, 0.3);
+}

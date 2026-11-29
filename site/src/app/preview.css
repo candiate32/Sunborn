@@ -258,7 +258,7 @@
   height: 100%;
   border-radius: 2px;
   background: linear-gradient(90deg, transparent, var(--accent));
-  box-shadow: 0 0 10px rgba(240, 96, 26, 0.7);
+  box-shadow: 0 0 10px rgba(111, 119, 124, 0.5);
   animation: turn-beam 1100ms var(--ease-io) infinite;
 }
 
@@ -274,7 +274,7 @@
 
 @keyframes turn-breathe {
   to {
-    box-shadow: 0 0 0 5px rgba(240, 96, 26, 0.18), 0 0 18px rgba(240, 96, 26, 0.45);
+    box-shadow: 0 0 0 5px rgba(111, 119, 124, 0.14), 0 0 18px rgba(111, 119, 124, 0.3);
   }
 }
 

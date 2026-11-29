@@ -674,47 +674,44 @@ function CaseCard({ c, go, index }: { c: LxCase; go: Go; index: number }) {
 }
 
 function Hero({ hero, word, go }: { hero: NonNullable<LongExposureAgencyTemplateProps["hero"]>; word: string; go: Go }) {
+  // Sunborn: the picture fills the first screen, the copy sits on the light,
+  // and the bottom fades into the page so the next section follows on.
   return (
-    <section className="lx-hero">
-      <h1 className="lx-h1 lx-serif lx-in">
-        <Lines text={hero.title ?? ""} />
-      </h1>
-      <p className="lx-lede lx-in" style={{ animationDelay: "80ms" }}>
-        {hero.subtitle}
-      </p>
-      <div className="lx-actions lx-in" style={{ animationDelay: "140ms" }}>
-        {hero.primary ? (
-          <a href={hero.primary.href} className="lx-btn" onClick={(e) => go(hero.primary?.href, e)}>
-            {hero.primary.label}
-          </a>
-        ) : null}
-        {hero.secondary ? (
-          <a href={hero.secondary.href} className="lx-btn lx-btn-soft" onClick={(e) => go(hero.secondary?.href, e)}>
-            {hero.secondary.label}
-          </a>
-        ) : null}
-      </div>
+    <section className="lx-hero lx-hero-full">
       <FieldCanvas mode={1} salt="prism" field="noir" live track className="lx-hero-vis lx-in">
         <span className="lx-hero-word lx-serif" data-word={word} aria-hidden="true">
           {word}
         </span>
-        {hero.badge ? (
-          <span className="lx-glass lx-hero-badge">
-            <DotMark size={16} />
-            <span>
-              <b>{hero.badge.title}</b>
-              <small>{hero.badge.text}</small>
+        <div className="lx-hero-copy">
+          {hero.badge ? (
+            <span className="lx-glass lx-hero-badge lx-in">
+              <DotMark size={16} />
+              <span>
+                <b>{hero.badge.title}</b>
+                <small>{hero.badge.text}</small>
+              </span>
             </span>
-          </span>
-        ) : null}
-        {hero.trust ? (
-          <span className="lx-glass lx-hero-trust">
-            <span>
-              <small>{hero.trust}</small>
-            </span>
-            <DotMark size={16} />
-          </span>
-        ) : null}
+          ) : null}
+          <h1 className="lx-h1 lx-serif lx-in" style={{ animationDelay: "60ms" }}>
+            <Lines text={hero.title ?? ""} />
+          </h1>
+          <p className="lx-lede lx-in" style={{ animationDelay: "120ms" }}>
+            {hero.subtitle}
+          </p>
+          <div className="lx-actions lx-in" style={{ animationDelay: "180ms" }}>
+            {hero.primary ? (
+              <a href={hero.primary.href} className="lx-btn" onClick={(e) => go(hero.primary?.href, e)}>
+                {hero.primary.label}
+              </a>
+            ) : null}
+            {hero.secondary ? (
+              <a href={hero.secondary.href} className="lx-btn lx-btn-soft" onClick={(e) => go(hero.secondary?.href, e)}>
+                {hero.secondary.label}
+              </a>
+            ) : null}
+          </div>
+        </div>
+        {hero.trust ? <span className="lx-hero-trust">{hero.trust}</span> : null}
         <span className="lx-hero-hint" aria-hidden="true">
           Click to spin the light
         </span>
@@ -1357,6 +1354,27 @@ export default function LongExposureAgencyTemplate({
     setThemeState(t)
   }
 
+  // Sunborn: the nav is see-through while it sits over the full-screen hero.
+  const navRef = React.useRef(null as HTMLElement | null)
+  const [over, setOver] = React.useState(page.name === "home")
+  React.useEffect(() => {
+    const nav = navRef.current
+    const root = rootRef.current
+    if (!nav || !root) return
+    const update = () => {
+      root.style.setProperty("--lx-nav-h", nav.offsetHeight + "px")
+      const hero = root.querySelector(".lx-hero-full") as HTMLElement | null
+      setOver(!!hero && hero.getBoundingClientRect().top + hero.offsetHeight * 0.62 > nav.offsetHeight)
+    }
+    update()
+    window.addEventListener("scroll", update, { passive: true })
+    window.addEventListener("resize", update)
+    return () => {
+      window.removeEventListener("scroll", update)
+      window.removeEventListener("resize", update)
+    }
+  }, [page])
+
   const go: Go = (href, e) => {
     const t = parseTarget(href, caseIds)
     if (t.kind === "external") return
@@ -1467,7 +1485,7 @@ export default function LongExposureAgencyTemplate({
     <div ref={rootRef} className={"lx-root" + (className ? " " + className : "")} data-theme={theme} style={vars}>
       <style>{LX_CSS}</style>
       <div className="lx-frame">
-        <header className="lx-nav" data-open={menu}>
+        <header ref={navRef} className="lx-nav" data-open={menu} data-over={over && !menu}>
           <Brand name={brand} go={go} />
           <nav className="lx-links" aria-label="Main">
             {nav.map((l) => (
@@ -1623,6 +1641,28 @@ const LX_CSS = `
 .lx-hero-word::before{filter:blur(14px);opacity:.75;transform:scaleX(1.06);animation:lx-trail 7s ease-in-out infinite alternate}
 .lx-hero-word::after{filter:blur(3px);opacity:.35;transform:translateX(.06em);animation:lx-trail 9s ease-in-out infinite alternate-reverse}
 @keyframes lx-trail{from{transform:translateX(-.05em) scaleX(1.02)}to{transform:translateX(.08em) scaleX(1.1)}}
+/* Sunborn: full-screen hero under a see-through nav */
+.lx-hero-full{position:relative;display:block;padding:0;width:100cqw;margin:calc(-1 * var(--lx-nav-h,86px)) 0 0 calc(50% - 50cqw)}
+.lx-hero-full .lx-hero-vis{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100svh;min-height:600px;aspect-ratio:auto;margin:0;padding:calc(var(--lx-nav-h,86px) + 24px) clamp(16px,6.5cqw,96px) 18vh;border-radius:0}
+.lx-hero-full .lx-hero-vis::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;z-index:-1;pointer-events:none;background:linear-gradient(180deg,transparent,color-mix(in oklab,var(--lx-card) 55%,transparent) 62%,var(--lx-card))}
+.lx-hero-full .lx-hero-vis::before{content:"";position:absolute;inset:0 0 auto;height:30%;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.35),transparent)}
+.lx-hero-copy{position:relative;display:flex;flex-direction:column;align-items:center;max-width:900px}
+.lx-hero-copy::before{content:"";position:absolute;inset:-12% -18%;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(0,0,0,.32),transparent)}
+.lx-hero-full .lx-h1{color:#fff;text-shadow:0 2px 40px rgba(0,0,0,.35)}
+.lx-hero-full .lx-lede{color:rgba(255,255,255,.8);text-shadow:0 1px 20px rgba(0,0,0,.4)}
+.lx-hero-full .lx-btn{background:#fff;color:#111618}
+.lx-hero-full .lx-btn-soft{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),inset 0 1px 0 rgba(255,255,255,.35);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4)}
+.lx-hero-full .lx-hero-badge{position:relative;left:auto;top:auto;margin-bottom:clamp(18px,2.4cqw,28px);text-align:left}
+.lx-hero-full .lx-hero-word{top:auto;bottom:5%;transform:translateX(-50%);font-size:clamp(110px,22cqw,360px);opacity:.34;z-index:-1}
+.lx-hero-full .lx-hero-trust{position:absolute;left:0;right:0;bottom:clamp(18px,4vh,40px);text-align:center;font-size:12px;letter-spacing:.02em;color:var(--lx-muted);white-space:nowrap}
+.lx-hero-full .lx-hero-hint{top:calc(var(--lx-nav-h,86px) + 12px);bottom:auto}
+.lx-nav{transition:background-color .4s ease,color .4s ease,backdrop-filter .4s ease}
+.lx-nav[data-over=true]{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;color:#fff}
+.lx-nav[data-over=true] .lx-links{color:rgba(255,255,255,.78)}
+.lx-nav[data-over=true] .lx-links a[aria-current=page],.lx-nav[data-over=true] .lx-links a:hover{color:#fff}
+.lx-nav[data-over=true] .lx-nav-end .lx-btn{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.lx-nav[data-over=true] .lx-burger{background:rgba(255,255,255,.16)}
+.lx-nav[data-over=true] .lx-burger i{background:#fff}
 .lx-hero-badge{left:clamp(10px,1.6cqw,20px);top:clamp(10px,1.6cqw,20px);text-align:left}
 .lx-hero-trust{right:clamp(10px,1.6cqw,20px);bottom:clamp(10px,1.6cqw,20px);text-align:left}
 .lx-faces{display:flex}

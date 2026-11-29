@@ -47,7 +47,7 @@ function PlaygroundBody() {
   return (
     <section className="pg" aria-labelledby="pg-title">
       <div className="wrap">
-        <FieldCanvas field="dusk" salt="sunborn-playground" live className="glass-stage pg-hero">
+        <FieldCanvas field="redline" salt="sunborn-playground" live className="glass-stage pg-hero">
           <header className="pg-head">
             <div className="pg-title">
               <span className="eyebrow">Playground</span>
