@@ -4,16 +4,28 @@ The public landing page and playground for Sunborn. It is a static Next.js
 export, published to GitHub Pages by `.github/workflows/pages.yml`, and is
 separate from the operator dashboard in `frontend/`.
 
-- `/` explains what Sunborn does, how a request flows, and the adversarial
-  benchmark results.
-- `/playground/` lets visitors send prompts and watch the cache decide: exact
-  hit, semantic hit, or refuse an unsafe reuse.
+- `/` explains what Sunborn does: an animated hero, a live preview of the
+  playground, how exact and semantic caching work, the guardrails, measured
+  performance (every figure links to its result file) and the architecture.
+- `/playground/` is a conversational sandbox. Send prompts and watch each one's
+  decision path: normalize, exact lookup, semantic lookup, guardrails, model.
 
-The look (pixel-mosaic panels, serif headlines, mono labels, hairline frame)
-comes from the MIT-licensed "Tessel Agent Landing" template, adapted in
-`src/components/tessel/tessel.tsx`. Sunborn's pages compose its sections in
-`src/components/sunborn/`. Motion uses GSAP with ScrollTrigger and is turned
-off under `prefers-reduced-motion`.
+Layout of the code:
+
+- `src/app/globals.css` holds the design system (colour, type and motion
+  tokens, buttons, nav, footer). `decision.css`, `landing.css` and
+  `playground.css` hold the styles for those parts.
+- `src/components/site/` holds the pages' components. `hero-flow.tsx` is the
+  hero canvas, `decision-path.tsx` the decision visualization, and
+  `use-playground.ts` the playground state shared by the landing preview and
+  the playground page.
+- `src/lib/decision.ts` turns a simulated or live result into decision stages.
+  Stages the gateway does not report in Live mode are shown as "not reported"
+  rather than guessed.
+
+Fonts (Instrument Serif, Inter, JetBrains Mono) are self-hosted through
+Fontsource. Motion is CSS plus one canvas, pauses when off screen, and is
+turned off under `prefers-reduced-motion`.
 
 ## Develop
 
