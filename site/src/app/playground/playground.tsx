@@ -11,6 +11,7 @@ import { DEFAULT_LIVE } from "@/lib/live";
 import { OUTCOME_LABEL, ms, usd, type Mode } from "@/lib/decision";
 import { SCENARIOS } from "@/lib/scenarios";
 import { blob } from "@/lib/site";
+import { reveal } from "@/lib/reveal";
 
 export function Playground() {
   return (
@@ -39,7 +40,9 @@ function PlaygroundBody() {
     el?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
   }, [latest, reduced]);
 
-  const switchMode = (m: Mode) => pg.setMode(m);
+  const switchMode = (m: Mode, e?: React.MouseEvent) => {
+    if (m !== pg.mode) reveal(() => pg.setMode(m), e);
+  };
 
   return (
     <section className="pg" aria-labelledby="pg-title">
@@ -55,7 +58,7 @@ function PlaygroundBody() {
             <div className="pg-mode">
               <div className="seg" role="radiogroup" aria-label="Gateway mode">
                 {(["sim", "live"] as const).map((m) => (
-                  <button key={m} type="button" role="radio" aria-checked={pg.mode === m} onClick={() => switchMode(m)}>
+                  <button key={m} type="button" role="radio" aria-checked={pg.mode === m} onClick={(e) => switchMode(m, e)}>
                     {m === "sim" ? "Simulation" : "Live gateway"}
                   </button>
                 ))}

@@ -45,6 +45,7 @@ import {
   type LxField,
   type RGB,
 } from "./field"
+import { reveal } from "@/lib/reveal"
 
 export { FieldCanvas, type FieldPreset, type LxField }
 
@@ -803,7 +804,9 @@ function Services({ kicker, title, items }: { kicker: string; title: string; ite
               aria-selected={i === active}
               tabIndex={i === active ? 0 : -1}
               className="lx-svc-tab"
-              onClick={() => setActive(i)}
+              onClick={(e) => {
+                if (i !== active) reveal(() => setActive(i), e)
+              }}
             >
               <span className="lx-svc-n">{String(i + 1).padStart(2, "0")}</span>
               <span className="lx-svc-t">
@@ -856,9 +859,13 @@ function Process({ kicker, title, steps, go, scale, link }: { kicker: string; ti
   }, [active, reduced])
   const s = steps[active]
   if (!s) return null
-  const pick = (i: number) => {
-    setAuto(false)
-    setActive(i)
+  const pick = (i: number, e?: React.MouseEvent) => {
+    const apply = () => {
+      setAuto(false)
+      setActive(i)
+    }
+    if (e && i !== active) reveal(apply, e)
+    else apply()
   }
   const scrub = (e: React.PointerEvent) => {
     if (e.type === "pointermove" && !(e.buttons & 1)) return
@@ -872,7 +879,7 @@ function Process({ kicker, title, steps, go, scale, link }: { kicker: string; ti
       <div ref={ref} className="lx-proc lx-rv">
         <div ref={rowRef} className="lx-steps" style={{ "--lx-n": steps.length } as React.CSSProperties}>
           {steps.map((st, i) => (
-            <button key={st.title} type="button" className="lx-step" data-on={i === active} aria-pressed={i === active} onClick={() => pick(i)}>
+            <button key={st.title} type="button" className="lx-step" data-on={i === active} aria-pressed={i === active} onClick={(e) => pick(i, e)}>
               <span className="lx-step-days">{st.tag ?? (st.days[0] === st.days[1] ? "Day " + st.days[0] : "Days " + st.days[0] + "–" + st.days[1])}</span>
               <b className="lx-serif">{st.title}</b>
               <span className="lx-step-bar">
@@ -1361,8 +1368,13 @@ export default function LongExposureAgencyTemplate({
       return
     }
     const same = JSON.stringify(t.page) === JSON.stringify(page)
-    if (!same) setPage(t.page)
-    setPending({ section: t.section, top: !t.section })
+    const apply = () => {
+      if (!same) setPage(t.page)
+      setPending({ section: t.section, top: !t.section })
+    }
+    // A new page grows out of the click; a jump within the page just scrolls.
+    if (same) apply()
+    else reveal(apply, e)
   }
 
   // after a page switch or an in-page link: land on the section, or the top
