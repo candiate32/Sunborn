@@ -74,7 +74,7 @@ export type LxCase = {
   stack?: string[]
 }
 export type LxService = { title: string; description: string; points: string[]; flow: string[]; field?: LxField; metric?: string }
-export type LxStep = { title: string; days: [number, number]; description: string; deliverables: string[]; tag?: string }
+export type LxStep = { title: string; days: [number, number]; description: string; deliverables: string[]; tag?: string; field?: LxField }
 export type LxInsight = { title: string; category: string; read: string; href?: string; field?: LxField }
 export type LxFaq = { question: string; answer: string }
 export type LxColumn = { title: string; links: LxLink[] }
@@ -694,7 +694,7 @@ function Hero({ hero, word, go }: { hero: NonNullable<LongExposureAgencyTemplate
         ) : null}
       </div>
       <FieldCanvas mode={1} salt="prism" field="noir" live track className="lx-hero-vis lx-in">
-        <span className="lx-hero-word lx-serif" aria-hidden="true">
+        <span className="lx-hero-word lx-serif" data-word={word} aria-hidden="true">
           {word}
         </span>
         {hero.badge ? (
@@ -847,6 +847,13 @@ function Process({ kicker, title, steps, go, scale, link }: { kicker: string; ti
     const id = window.setInterval(() => setActive((a) => nextIndex(a, 1, steps.length)), 4800)
     return () => window.clearInterval(id)
   }, [seen, auto, reduced, steps.length])
+  const rowRef = React.useRef(null as HTMLDivElement | null)
+  React.useEffect(() => {
+    // Keep the active stage visible when the row scrolls sideways on phones.
+    const row = rowRef.current
+    const btn = row?.children[active] as HTMLElement | undefined
+    if (row && btn && row.scrollWidth > row.clientWidth) row.scrollTo({ left: btn.offsetLeft - row.offsetLeft, behavior: reduced ? "auto" : "smooth" })
+  }, [active, reduced])
   const s = steps[active]
   if (!s) return null
   const pick = (i: number) => {
@@ -863,7 +870,7 @@ function Process({ kicker, title, steps, go, scale, link }: { kicker: string; ti
     <section className="lx-section" data-lx-sec="process">
       <Head kicker={kicker} title={title} />
       <div ref={ref} className="lx-proc lx-rv">
-        <div className="lx-steps" style={{ "--lx-n": steps.length } as React.CSSProperties}>
+        <div ref={rowRef} className="lx-steps" style={{ "--lx-n": steps.length } as React.CSSProperties}>
           {steps.map((st, i) => (
             <button key={st.title} type="button" className="lx-step" data-on={i === active} aria-pressed={i === active} onClick={() => pick(i)}>
               <span className="lx-step-days">{st.tag ?? (st.days[0] === st.days[1] ? "Day " + st.days[0] : "Days " + st.days[0] + "–" + st.days[1])}</span>
@@ -874,7 +881,7 @@ function Process({ kicker, title, steps, go, scale, link }: { kicker: string; ti
             </button>
           ))}
         </div>
-        <div className="lx-proc-panel" key={active}>
+        <FieldCanvas key={active} field={s.field} salt={"lx-stage-" + active} live className="lx-proc-panel">
           <div className="lx-proc-copy">
             <span className="lx-proc-n lx-serif">{String(active + 1).padStart(2, "0")}</span>
             <p className="lx-proc-lead lx-serif">{s.description}</p>
@@ -889,10 +896,14 @@ function Process({ kicker, title, steps, go, scale, link }: { kicker: string; ti
               ))}
             </ul>
           </div>
-          <div className="lx-timeline">
-            <div className="lx-tl-top">
+          <div className="lx-proc-vis">
+            <div className="lx-pv-top">
               <span>{scale ? scale[0] : "Day 1"}</span>
               <span>{scale ? scale[1] : "Day " + total}</span>
+            </div>
+            <div className="lx-pv-name">
+              <small>{st_label(s, active, steps.length)}</small>
+              <b className="lx-serif">{s.title}</b>
             </div>
             <div className="lx-tl" onPointerDown={scrub} onPointerMove={scrub} role="presentation" title="Drag along the timeline">
               {steps.map((st, i) => (
@@ -911,10 +922,14 @@ function Process({ kicker, title, steps, go, scale, link }: { kicker: string; ti
               </a>
             ) : null}
           </div>
-        </div>
+        </FieldCanvas>
       </div>
     </section>
   )
+}
+
+function st_label(s: LxStep, i: number, n: number): string {
+  return (s.tag ?? "Step " + (i + 1)) + " of " + String(n).padStart(2, "0")
 }
 
 function Testimonials({ items }: { items: LxQuote[] }) {
@@ -1591,7 +1606,11 @@ const LX_CSS = `
 .lx-field{position:relative;overflow:hidden;isolation:isolate}
 .lx-field>canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 .lx-hero-vis{width:100%;margin-top:clamp(28px,4.5cqw,56px);aspect-ratio:2.09/1;min-height:300px;border-radius:clamp(18px,2.6cqw,32px);color:#fff;cursor:crosshair;touch-action:pan-y}
-.lx-hero-word{position:absolute;left:50%;top:50%;transform:translate(-50%,-52%);font-size:clamp(64px,13cqw,180px);line-height:1;letter-spacing:-.04em;color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.55);pointer-events:none;mix-blend-mode:screen;white-space:nowrap}
+.lx-hero-word{position:absolute;left:50%;top:50%;transform:translate(-50%,-52%);font-size:clamp(64px,13cqw,180px);font-style:italic;font-weight:300;line-height:1.1;padding:0 .1em;letter-spacing:-.045em;color:transparent;background:linear-gradient(180deg,rgba(255,255,255,.98) 10%,rgba(255,255,255,.55) 55%,rgba(255,255,255,.05) 92%);-webkit-background-clip:text;background-clip:text;pointer-events:none;mix-blend-mode:screen;white-space:nowrap;filter:drop-shadow(0 0 18px rgba(255,255,255,.28))}
+.lx-hero-word::before,.lx-hero-word::after{content:attr(data-word);position:absolute;inset:0;padding:inherit;color:transparent;background:inherit;-webkit-background-clip:text;background-clip:text;pointer-events:none}
+.lx-hero-word::before{filter:blur(14px);opacity:.75;transform:scaleX(1.06);animation:lx-trail 7s ease-in-out infinite alternate}
+.lx-hero-word::after{filter:blur(3px);opacity:.35;transform:translateX(.06em);animation:lx-trail 9s ease-in-out infinite alternate-reverse}
+@keyframes lx-trail{from{transform:translateX(-.05em) scaleX(1.02)}to{transform:translateX(.08em) scaleX(1.1)}}
 .lx-hero-badge{left:clamp(10px,1.6cqw,20px);top:clamp(10px,1.6cqw,20px);text-align:left}
 .lx-hero-trust{right:clamp(10px,1.6cqw,20px);bottom:clamp(10px,1.6cqw,20px);text-align:left}
 .lx-faces{display:flex}
@@ -1674,18 +1693,29 @@ const LX_CSS = `
 .lx-step[data-on=true] .lx-step-bar i{transform:scaleX(1)}
 .lx-step-bar i[data-run=true]{animation:lx-fill 4.8s linear both}
 @keyframes lx-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-.lx-proc-panel{display:grid;grid-template-columns:1.15fr 1fr;gap:clamp(24px,4cqw,64px);padding:clamp(24px,4cqw,48px);border-radius:18px;background:var(--lx-soft);animation:lx-fade .5s ease both}
-.lx-proc-n{display:block;font-size:14px;color:var(--lx-muted)}
-.lx-proc-lead{margin-top:12px;font-size:clamp(20px,2.2cqw,26px);line-height:1.32;letter-spacing:-.015em}
+.lx-proc-panel{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(20px,3cqw,48px);padding:clamp(16px,2.4cqw,28px);min-height:420px;border-radius:18px;color:#fff;animation:lx-fade .5s ease both}
+.lx-proc-panel::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(8,10,14,.2),rgba(8,10,14,.06) 40%,rgba(8,10,14,.4))}
+.lx-proc-n{display:block;font-size:clamp(44px,5cqw,72px);line-height:1;letter-spacing:-.04em;color:#fff;opacity:.5}
+.lx-proc-lead{margin-top:12px;font-size:clamp(20px,2.2cqw,26px);line-height:1.32;letter-spacing:-.015em;color:#fff;text-shadow:0 1px 20px rgba(0,0,0,.2)}
 .lx-proc-copy ul{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
-.lx-proc-copy li{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:9px;background:var(--lx-card);font-size:13px;color:var(--lx-ink2)}
-.lx-timeline{display:flex;flex-direction:column;justify-content:flex-end;gap:14px}
-.lx-tl-top{display:flex;justify-content:space-between;font-size:12px;color:var(--lx-muted)}
-.lx-tl{position:relative;height:44px;border-radius:12px;background:var(--lx-card);cursor:ew-resize;touch-action:none;overflow:hidden}
-.lx-tl-seg{position:absolute;top:6px;bottom:6px;min-width:12px;border-radius:8px;background:var(--lx-soft2);transition:background-color .35s;box-shadow:inset 0 0 0 2px var(--lx-card)}
-.lx-tl-seg[data-done=true]{background:color-mix(in oklab,var(--lx-ink) 22%,var(--lx-soft2))}
-.lx-tl-seg[data-on=true]{background:var(--lx-ink)}
-.lx-timeline .lx-link{align-self:flex-start;margin-top:6px}
+.lx-proc-copy li{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.26);font-size:13px;color:#fff}
+.lx-proc-vis{display:flex;flex-direction:column;justify-content:space-between;gap:18px;padding:clamp(6px,1cqw,12px)}
+.lx-proc-copy{align-self:stretch;padding:clamp(20px,2.6cqw,32px);border-radius:14px;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(12,16,22,.16));border:1px solid rgba(255,255,255,.24);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 30px 60px -40px rgba(0,0,0,.6)}
+.lx-pv-top{display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,.78)}
+.lx-pv-name{display:grid;gap:8px;margin-top:auto}
+.lx-pv-name small{font-size:12px;letter-spacing:.02em;color:rgba(255,255,255,.75)}
+.lx-pv-name b{font-weight:400;font-size:clamp(36px,4.6cqw,64px);line-height:1;letter-spacing:-.035em;text-shadow:0 2px 40px rgba(0,0,0,.3)}
+.lx-tl{position:relative;height:44px;border-radius:14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.26);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.45);cursor:ew-resize;touch-action:none;overflow:hidden}
+.lx-tl-seg{position:absolute;top:6px;bottom:6px;min-width:12px;border-radius:9px;background:rgba(255,255,255,.12);transition:background-color .35s,box-shadow .35s;box-shadow:inset 0 0 0 2px transparent;margin:0 3px}
+.lx-tl-seg[data-done=true]{background:rgba(255,255,255,.38)}
+.lx-tl-seg[data-on=true]{background:#fff;box-shadow:0 0 22px rgba(255,255,255,.75);overflow:hidden}
+.lx-tl-seg[data-on=true]::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,transparent,rgba(255,255,255,0) 30%,rgba(120,140,160,.35) 50%,transparent 70%);background-size:220% 100%;animation:lx-sweep 2.4s ease-in-out infinite}
+@keyframes lx-sweep{from{background-position:120% 0}to{background-position:-120% 0}}
+.lx-proc-vis .lx-link{align-self:flex-start;color:#fff;border-color:rgba(255,255,255,.45)}
+.lx-step[data-on=true]{background:var(--lx-ink);color:#fff}
+.lx-step[data-on=true] .lx-step-days{color:rgba(255,255,255,.6)}
+.lx-step[data-on=true] .lx-step-bar{background:rgba(255,255,255,.22)}
+.lx-step[data-on=true] .lx-step-bar i{background:#fff}
 
 /* ---------- case cards ---------- */
 .lx-cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -1899,7 +1929,9 @@ const LX_CSS = `
 }
 @container lx (max-width:440px){
 .lx-stats{grid-template-columns:1fr}
-.lx-steps{grid-template-columns:1fr}
+.lx-steps{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -2px;padding:0 2px}
+.lx-steps::-webkit-scrollbar{display:none}
+.lx-step{flex:0 0 62%;scroll-snap-align:start}
 .lx-fields{grid-template-columns:1fr}
 .lx-span2{grid-column:auto}
 .lx-wire{width:12px}

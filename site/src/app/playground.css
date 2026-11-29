@@ -179,7 +179,7 @@
 
 .composer:focus-within {
   border-color: var(--accent-line);
-  box-shadow: 0 0 0 4px rgba(59, 130, 160, 0.1), 0 14px 36px -18px rgba(59, 130, 160, 0.45);
+  box-shadow: 0 0 0 4px rgba(240, 96, 26, 0.1), 0 14px 36px -18px rgba(240, 96, 26, 0.45);
 }
 
 .composer textarea {
@@ -741,7 +741,7 @@
 .live-fields input:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(59, 130, 160, 0.14);
+  box-shadow: 0 0 0 3px rgba(240, 96, 26, 0.14);
 }
 
 .live-test {

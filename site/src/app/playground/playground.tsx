@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { Shell } from "@/components/site/shell";
-import { CALM_FIELD } from "@/components/site/calm-field";
 import { FieldCanvas } from "@/components/template/field";
 import { Icon } from "@/components/site/icons";
 import { Composer, TurnView } from "@/components/site/conversation";
@@ -45,7 +44,7 @@ function PlaygroundBody() {
   return (
     <section className="pg" aria-labelledby="pg-title">
       <div className="wrap">
-        <FieldCanvas field={CALM_FIELD} salt="sunborn-playground" live className="calm-stage pg-hero">
+        <FieldCanvas field="dusk" salt="sunborn-playground" live className="glass-stage pg-hero">
           <header className="pg-head">
             <div className="pg-title">
               <span className="eyebrow">Playground</span>

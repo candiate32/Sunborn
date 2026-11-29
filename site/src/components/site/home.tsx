@@ -3,7 +3,6 @@
 import * as React from "react";
 import LongExposure, { type LxCase, type LxFaq, type LxService, type LxStat, type LxStep } from "@/components/template/long-exposure";
 import { Icon } from "./icons";
-import { CALM_FIELD } from "./calm-field";
 import { FieldCanvas } from "@/components/template/field";
 import { useInView, useReducedMotion } from "./hooks";
 import { usePlayground } from "./use-playground";
@@ -96,6 +95,7 @@ const STEPS: LxStep[] = [
   {
     tag: "Stage 01",
     title: "Normalize",
+    field: "glacier",
     days: [1, 1],
     description: "The request is canonicalized, so formatting differences don't create new cache keys.",
     deliverables: ["Whitespace and Unicode folded", "JSON body in canonical form", "One stable cache key"],
@@ -103,6 +103,7 @@ const STEPS: LxStep[] = [
   {
     tag: "Stage 02",
     title: "Exact lookup",
+    field: "copper",
     days: [2, 2],
     description: "An identical key is served from memory or Dragonfly, with no model call.",
     deliverables: ["In-memory tier first", "Dragonfly behind it", "A hit returns at once"],
@@ -110,6 +111,7 @@ const STEPS: LxStep[] = [
   {
     tag: "Stage 03",
     title: "Semantic lookup",
+    field: "dusk",
     days: [3, 3],
     description: "Otherwise Qdrant returns the nearest earlier prompt and how similar it is.",
     deliverables: ["Prompt embedding", "Nearest neighbour", "Similarity score"],
@@ -117,6 +119,7 @@ const STEPS: LxStep[] = [
   {
     tag: "Stage 04",
     title: "Guardrails",
+    field: "redline",
     days: [4, 4],
     description: "A candidate is reused only if the structural checks and the risk bound agree.",
     deliverables: ["Structural fingerprint", "Risk and freshness", "A reason code on every decision"],
@@ -124,6 +127,7 @@ const STEPS: LxStep[] = [
   {
     tag: "Stage 05",
     title: "Model",
+    field: "ember",
     days: [5, 5],
     description: "Anything else goes to the provider, and the new answer is stored for next time.",
     deliverables: ["Routed by model name", "Answer cached", "The next identical ask is an exact hit"],
@@ -445,7 +449,7 @@ function PlaygroundPreview() {
           path each request takes.
         </p>
       </div>
-      <FieldCanvas field={CALM_FIELD} salt="sunborn-preview" live className="calm-stage lx-rv">
+      <FieldCanvas mode={1} field="noir" salt="sunborn-preview" live className="glass-stage lx-rv">
         <div className="window" ref={frameRef}>
           <div className="window-bar">
             <span className="window-dots" aria-hidden="true">

@@ -81,7 +81,7 @@ function Nav({ page }: { page: Page }) {
               Explore Playground
             </a>
           ) : (
-            <a className="btn btn-primary btn-sm" href={home}>
+            <a className="btn btn-line btn-sm" href={home}>
               Overview
             </a>
           )}
