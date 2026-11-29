@@ -1,14 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import React from "react";
-import "@fontsource/instrument-serif/latin-400.css";
-import "@fontsource/instrument-serif/latin-400-italic.css";
-import "@fontsource-variable/inter/index.css";
+import "@fontsource-variable/newsreader/index.css";
+import "@fontsource-variable/newsreader/wght-italic.css";
+import "@fontsource-variable/figtree/index.css";
 import "@fontsource-variable/jetbrains-mono/index.css";
 import "./globals.css";
 import "./decision.css";
-import "./landing.css";
 import "./playground.css";
-import "./fx.css";
+import "./preview.css";
 
 export const metadata: Metadata = {
   title: "Sunborn: semantic caching for LLM APIs",

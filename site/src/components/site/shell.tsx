@@ -3,14 +3,12 @@
 import * as React from "react";
 import { BrandMark, Icon } from "./icons";
 import { useScrollReveal } from "./hooks";
-import { usePointerFx } from "./fx";
 import { BASE_PATH, REPO_URL, blob } from "@/lib/site";
 
 type Page = "home" | "playground";
 
 export function Shell({ page, children }: { page: Page; children: React.ReactNode }) {
   useScrollReveal();
-  usePointerFx();
   return (
     <>
       <a className="skip-link" href="#main">
@@ -28,10 +26,10 @@ function Nav({ page }: { page: Page }) {
   const playground = `${BASE_PATH}/playground/`;
   const sec = (id: string) => (page === "home" ? `#${id}` : `${home}#${id}`);
   const links = [
-    { label: "How it works", href: sec("how") },
-    { label: "Guardrails", href: sec("guardrails") },
-    { label: "Performance", href: sec("performance") },
-    { label: "Architecture", href: sec("architecture") },
+    { label: "How it works", href: sec("process") },
+    { label: "Inside", href: sec("services") },
+    { label: "Evidence", href: sec("cases") },
+    { label: "FAQ", href: sec("faq") },
     { label: "Playground", href: playground, current: page === "playground" },
   ];
 
@@ -79,7 +77,7 @@ function Nav({ page }: { page: Page }) {
             GitHub
           </a>
           {page === "home" ? (
-            <a className="btn btn-primary btn-sm" href={playground} data-magnetic="">
+            <a className="btn btn-primary btn-sm" href={playground}>
               Explore Playground
             </a>
           ) : (
@@ -127,8 +125,8 @@ function Footer({ page }: { page: Page }) {
       links: [
         { label: "Overview", href: home },
         { label: "Playground", href: playground },
-        { label: "How it works", href: sec("how") },
-        { label: "Architecture", href: sec("architecture") },
+        { label: "How it works", href: sec("process") },
+        { label: "Evidence", href: sec("cases") },
       ],
     },
     {

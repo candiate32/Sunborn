@@ -12,25 +12,29 @@ separate from the operator dashboard in `frontend/`.
 
 Layout of the code:
 
-- `src/app/globals.css` holds the design system (colour, type and motion
-  tokens, buttons, nav, footer). `decision.css`, `landing.css` and
-  `playground.css` hold the styles for those parts, and `fx.css` the motion
-  layer (kinetic type, pointer light, marquee, journey, effects).
-- `src/components/site/` holds the pages' components. `hero-core.tsx` is the
-  3D cache hero canvas, `journey.tsx` the scroll-driven "one prompt, five
-  stages" walk-through (every value in it comes from the simulator),
-  `pixel-field.tsx` the closing canvas, `fx.tsx` the shared motion helpers,
-  `decision-path.tsx` the decision visualization, and
-  `use-playground.ts` the playground state shared by the landing preview and
-  the playground page.
+- The home page is built on the Long Exposure Agency Template by Kedhareswer
+  Naidu (MIT), vendored and adapted in
+  `src/components/template/long-exposure.tsx`. Its WebGL pictures, prism hero,
+  tabs, process timeline and evidence pages are the template's; the sample
+  agency content was removed and every figure now comes from a result file
+  in this repository (see the comment at the top of
+  `src/components/site/home.tsx`).
+- `src/components/site/home.tsx` fills the template with Sunborn's content and
+  embeds the live playground preview.
+- `src/app/globals.css` holds the design tokens (matched to the template's
+  palette and its Newsreader / Figtree type), buttons, nav and footer.
+  `decision.css`, `playground.css` and `preview.css` style the playground,
+  the decision path and the home page preview.
+- `src/components/site/decision-path.tsx` is the decision visualization, and
+  `use-playground.ts` the playground state shared by the home page preview
+  and the playground page.
 - `src/lib/decision.ts` turns a simulated or live result into decision stages.
   Stages the gateway does not report in Live mode are shown as "not reported"
   rather than guessed.
 
-Fonts (Instrument Serif, Inter, JetBrains Mono) are self-hosted through
-Fontsource. Motion is CSS plus two canvases; the canvases pause when off
-screen, and everything falls back to still, readable content under
-`prefers-reduced-motion` or without JavaScript.
+Fonts (Newsreader, Figtree, JetBrains Mono) are self-hosted through
+Fontsource. The template's pictures render only while on screen, and its
+motion stops under `prefers-reduced-motion`.
 
 ## Develop
 

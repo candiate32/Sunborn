@@ -75,13 +75,15 @@ export function Icon({ name, size = 16, stroke = 1.6, className }: { name: strin
 }
 
 /** Sunborn's mark: a 3x3 cell grid, one cell lit. Reads as a cache of slots. */
+/** The dotted mark shared with the home page's template. */
 export function BrandMark() {
-  const cells = ["", "", "a", "", "o", "", "", "", ""];
   return (
-    <span className="brand-mark" aria-hidden="true">
-      {cells.map((c, i) => (
-        <i key={i} data-a={c === "a" ? "" : undefined} data-o={c === "o" ? "" : undefined} />
-      ))}
-    </span>
+    <svg className="brand-mark" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="8" cy="2.4" r="1.5" />
+      <circle cx="13.6" cy="8" r="1.5" />
+      <circle cx="8" cy="13.6" r="1.5" />
+      <circle cx="2.4" cy="8" r="1.5" />
+      <circle cx="8" cy="8" r="1.1" opacity="0.45" />
+    </svg>
   );
 }
