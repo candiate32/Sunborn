@@ -40,6 +40,25 @@ function PlaygroundBody() {
     el?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
   }, [latest, reduced]);
 
+  // The guided tour, session figures and history live in a drawer that slides
+  // in from the right, so the chat can use the whole width.
+  const [drawer, setDrawer] = React.useState(false);
+  const drawerRef = React.useRef<HTMLElement>(null);
+  React.useEffect(() => {
+    if (!drawer) return;
+    drawerRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDrawer(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drawer]);
+  const tourDone = SCENARIOS.filter((s) => done.has(s.prompt)).length;
+  const pick = (prompt: string) => {
+    setDrawer(false);
+    pg.send(prompt);
+  };
+
   const switchMode = (m: Mode, e?: React.MouseEvent) => {
     if (m !== pg.mode) reveal(() => pg.setMode(m), e);
   };
@@ -139,12 +158,42 @@ function PlaygroundBody() {
             </FieldCanvas>
           </div>
 
-          <aside className="pg-side" aria-label="Session">
+        </div>
+
+        <button
+          type="button"
+          className="pg-drawer-tab"
+          aria-expanded={drawer}
+          aria-controls="pg-drawer"
+          onClick={() => setDrawer((d) => !d)}
+          data-hidden={drawer ? "" : undefined}
+        >
+          <span>Guided tour</span>
+          <span className="mono">
+            {tourDone}/{SCENARIOS.length}
+          </span>
+        </button>
+        <div className="pg-scrim" data-open={drawer ? "" : undefined} onClick={() => setDrawer(false)} aria-hidden="true" />
+        <aside
+          id="pg-drawer"
+          ref={drawerRef}
+          tabIndex={-1}
+          className="pg-side pg-drawer"
+          aria-label="Guided tour and session"
+          data-open={drawer ? "" : undefined}
+          inert={!drawer}
+        >
+          <div className="pg-drawer-head">
+            <b>Tour and session</b>
+            <button type="button" className="icon-btn" onClick={() => setDrawer(false)} aria-label="Close">
+              <Icon name="x" size={14} />
+            </button>
+          </div>
             <div className="card">
               <div className="card-head">
                 <b>Guided tour</b>
                 <span className="mono muted">
-                  {SCENARIOS.filter((s) => done.has(s.prompt)).length}/{SCENARIOS.length}
+                  {tourDone}/{SCENARIOS.length}
                 </span>
               </div>
               <p className="card-sub">Click in order. Each step uses what the cache learned before it.</p>
@@ -156,7 +205,7 @@ function PlaygroundBody() {
                     <li key={s.id}>
                       <button
                         type="button"
-                        onClick={() => pg.send(s.prompt)}
+                        onClick={() => pick(s.prompt)}
                         disabled={pg.pending}
                         data-next={isNext ? "" : undefined}
                         data-done={isDone ? "" : undefined}
@@ -208,7 +257,7 @@ function PlaygroundBody() {
                     const lat = latencyOf(t);
                     return (
                       <li key={t.id}>
-                        <a href={`#turn-${t.id}`} data-tone={o ?? t.status}>
+                        <a href={`#turn-${t.id}`} onClick={() => setDrawer(false)} data-tone={o ?? t.status}>
                           <i aria-hidden="true" />
                           <span className="history-q">{t.prompt}</span>
                           <span className="history-meta mono">
@@ -224,7 +273,6 @@ function PlaygroundBody() {
               </div>
             ) : null}
           </aside>
-        </div>
       </div>
     </section>
   );

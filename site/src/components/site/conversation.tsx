@@ -19,7 +19,7 @@ export function TurnView({
   onAskAgain?: (prompt: string) => void;
   compact?: boolean;
 }) {
-  const [open, setOpen] = React.useState(latest);
+  const [open, setOpen] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
   React.useEffect(() => {
     if (!latest) setOpen(false);

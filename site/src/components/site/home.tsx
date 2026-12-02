@@ -37,8 +37,6 @@ const REASON_CODES = [
 const STATS: LxStat[] = [
   { value: 13241, suffix: " req/s", label: "Gateway throughput, in process" },
   { value: 0.07, decimals: 3, suffix: " ms", label: "P50 gateway overhead" },
-  { value: 0.166, decimals: 3, suffix: " ms", label: "P99 gateway overhead" },
-  { value: 0, suffix: " / 200", label: "Hard negatives wrongly reused" },
 ];
 
 const SERVICES: LxService[] = [
@@ -304,7 +302,6 @@ export function Home() {
         primary: { label: "Explore Playground", href: PLAYGROUND },
         secondary: { label: "How it works", href: "#process" },
         word: "Sunborn",
-        badge: { title: "0 of 200 hard negatives reused", text: "Held-out benchmark · precision 100%" },
         trust: "Open source · Rust · Apache 2.0",
       }}
       clientsTitle="Every decision carries a reason code"
