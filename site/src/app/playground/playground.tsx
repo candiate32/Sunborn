@@ -79,60 +79,64 @@ function PlaygroundBody() {
               <LivePanel pg={pg} />
             )}
 
-            <div className="pg-thread" aria-live="polite">
-              {pg.turns.length === 0 ? (
-                <div className="pg-empty">
-                  <div className="pg-empty-grid" aria-hidden="true">
-                    {Array.from({ length: 9 }, (_, i) => (
-                      <i key={i} data-a={i === 4 ? "" : undefined} />
-                    ))}
-                  </div>
-                  <h2 className="h3">Ask anything. Then ask it again in other words.</h2>
-                  <p className="muted">
-                    The cache starts empty, so the first request always goes to the model. Follow the guided tour to see an
-                    exact hit, a semantic hit and a refused reuse.
-                  </p>
+            <FieldCanvas field="redline" salt="sunborn-chat" live className="pg-chat">
+              <div className="pg-glass">
+                <div className="pg-thread" aria-live="polite">
+                  {pg.turns.length === 0 ? (
+                    <div className="pg-empty">
+                      <div className="pg-empty-grid" aria-hidden="true">
+                        {Array.from({ length: 9 }, (_, i) => (
+                          <i key={i} data-a={i === 4 ? "" : undefined} />
+                        ))}
+                      </div>
+                      <h2 className="h3">Ask anything. Then ask it again in other words.</h2>
+                      <p className="muted">
+                        The cache starts empty, so the first request always goes to the model. Follow the guided tour to see an
+                        exact hit, a semantic hit and a refused reuse.
+                      </p>
+                      {nextScenario ? (
+                        <button type="button" className="btn btn-line" onClick={() => pg.send(nextScenario.prompt)} disabled={pg.pending}>
+                          Start the guided tour
+                          <Icon name="arrow" size={15} />
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : (
+                    pg.turns.map((t) => (
+                      <div key={t.id} id={`turn-${t.id}`} className="pg-turn">
+                        <TurnView turn={t} latest={t.id === latest?.id} animate={!reduced} onAskAgain={(p) => pg.send(p)} />
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <div className="pg-dock">
                   {nextScenario ? (
-                    <button type="button" className="btn btn-line" onClick={() => pg.send(nextScenario.prompt)} disabled={pg.pending}>
-                      Start the guided tour
-                      <Icon name="arrow" size={15} />
+                    <button type="button" className="pg-next" onClick={() => pg.send(nextScenario.prompt)} disabled={pg.pending}>
+                      <span className="mono">
+                        Tour {SCENARIOS.indexOf(nextScenario) + 1}/{SCENARIOS.length}
+                      </span>
+                      <b>{nextScenario.label}</b>
+                      <span className="pg-next-q">“{nextScenario.prompt}”</span>
+                      <Icon name="arrow-up" size={14} />
                     </button>
                   ) : null}
+                  <Composer
+                    label="Prompt"
+                    placeholder={pg.mode === "sim" ? "Ask anything, then ask it again in different words" : `Send a prompt to ${pg.live.baseUrl || DEFAULT_LIVE.baseUrl}`}
+                    busy={pg.pending}
+                    onSend={(t) => pg.send(t)}
+                    autoFocus
+                    hint={
+                      <>
+                        <span className="mono">{pg.mode === "sim" ? "simulated" : pg.live.model || DEFAULT_LIVE.model}</span>
+                        <span className="composer-kbd">Enter to send · Shift+Enter for a new line</span>
+                      </>
+                    }
+                  />
                 </div>
-              ) : (
-                pg.turns.map((t) => (
-                  <div key={t.id} id={`turn-${t.id}`} className="pg-turn">
-                    <TurnView turn={t} latest={t.id === latest?.id} animate={!reduced} onAskAgain={(p) => pg.send(p)} />
-                  </div>
-                ))
-              )}
-            </div>
-
-            <div className="pg-dock">
-              {nextScenario ? (
-                <button type="button" className="pg-next" onClick={() => pg.send(nextScenario.prompt)} disabled={pg.pending}>
-                  <span className="mono">
-                    Tour {SCENARIOS.indexOf(nextScenario) + 1}/{SCENARIOS.length}
-                  </span>
-                  <b>{nextScenario.label}</b>
-                  <span className="pg-next-q">“{nextScenario.prompt}”</span>
-                  <Icon name="arrow-up" size={14} />
-                </button>
-              ) : null}
-              <Composer
-                label="Prompt"
-                placeholder={pg.mode === "sim" ? "Ask anything, then ask it again in different words" : `Send a prompt to ${pg.live.baseUrl || DEFAULT_LIVE.baseUrl}`}
-                busy={pg.pending}
-                onSend={(t) => pg.send(t)}
-                autoFocus
-                hint={
-                  <>
-                    <span className="mono">{pg.mode === "sim" ? "simulated" : pg.live.model || DEFAULT_LIVE.model}</span>
-                    <span className="composer-kbd">Enter to send · Shift+Enter for a new line</span>
-                  </>
-                }
-              />
-            </div>
+              </div>
+            </FieldCanvas>
           </div>
 
           <aside className="pg-side" aria-label="Session">
