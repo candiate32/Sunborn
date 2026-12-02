@@ -32,13 +32,98 @@ function PlaygroundBody() {
   const nextScenario = SCENARIOS.find((s) => !done.has(s.prompt));
   const latest = pg.turns[pg.turns.length - 1];
 
-  // Bring each new request into view above the composer.
+  // Asking a question takes the chat full screen: the red picture grows from
+  // the window to cover the viewport, and the conversation scrolls inside it
+  // instead of moving the page. Scrolling the page (or Escape) zooms it back
+  // out into the normal window.
+  const [full, setFull] = React.useState(false);
+  const [slotH, setSlotH] = React.useState<number | null>(null);
+  const slotRef = React.useRef<HTMLDivElement>(null);
+  const threadRef = React.useRef<HTMLDivElement>(null);
+  const fromRef = React.useRef<DOMRect | null>(null);
+  const busyRef = React.useRef(false);
+  const chatEl = () => slotRef.current?.firstElementChild as HTMLElement | null | undefined;
+
+  const enterFull = () => {
+    const el = chatEl();
+    if (full || busyRef.current || !el) return;
+    const r = el.getBoundingClientRect();
+    fromRef.current = r;
+    setSlotH(r.height);
+    setFull(true);
+  };
+
+  const exitFull = React.useCallback(() => {
+    const el = chatEl();
+    const slot = slotRef.current;
+    if (!full || busyRef.current || !el || !slot) return;
+    const done = () => {
+      busyRef.current = false;
+      setFull(false);
+      setSlotH(null);
+    };
+    if (reduced || typeof el.animate !== "function") return done();
+    busyRef.current = true;
+    const anim = el.animate([{ clipPath: "inset(0px 0px 0px 0px round 0px)" }, { clipPath: insetOf(slot.getBoundingClientRect()) }], {
+      duration: 520,
+      easing: "cubic-bezier(0.65, 0, 0.35, 1)",
+      fill: "forwards",
+    });
+    anim.onfinish = () => {
+      done();
+      anim.cancel();
+    };
+  }, [full, reduced]);
+
+  // Grow from the window's rectangle to the whole viewport.
+  React.useLayoutEffect(() => {
+    const el = chatEl();
+    const r = fromRef.current;
+    if (!full || !el || !r) return;
+    fromRef.current = null;
+    if (reduced || typeof el.animate !== "function") return;
+    busyRef.current = true;
+    const anim = el.animate([{ clipPath: insetOf(r) }, { clipPath: "inset(0px 0px 0px 0px round 0px)" }], {
+      duration: 680,
+      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+    });
+    anim.onfinish = anim.oncancel = () => {
+      busyRef.current = false;
+    };
+  }, [full, reduced]);
+
+  // While full screen, a page scroll or Escape zooms back out.
+  React.useEffect(() => {
+    if (!full) return;
+    const y0 = window.scrollY;
+    const onScroll = () => {
+      if (!busyRef.current && Math.abs(window.scrollY - y0) > 32) exitFull();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") exitFull();
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [full, exitFull]);
+
+  // Bring each new request into view inside the chat, without moving the page.
   React.useEffect(() => {
     if (!latest || latest.id === lastIdRef.current) return;
     lastIdRef.current = latest.id;
     const el = document.getElementById(`turn-${latest.id}`);
-    el?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    const thread = threadRef.current;
+    if (!el || !thread) return;
+    thread.scrollTo({ top: Math.max(0, el.offsetTop - 8), behavior: reduced ? "auto" : "smooth" });
   }, [latest, reduced]);
+
+  const ask = (prompt: string) => {
+    enterFull();
+    pg.send(prompt);
+  };
 
   // The guided tour, session figures and history live in a drawer that slides
   // in from the right, so the chat can use the whole width.
@@ -56,7 +141,7 @@ function PlaygroundBody() {
   const tourDone = SCENARIOS.filter((s) => done.has(s.prompt)).length;
   const pick = (prompt: string) => {
     setDrawer(false);
-    pg.send(prompt);
+    ask(prompt);
   };
 
   const switchMode = (m: Mode, e?: React.MouseEvent) => {
@@ -98,9 +183,10 @@ function PlaygroundBody() {
               <LivePanel pg={pg} />
             )}
 
-            <FieldCanvas field="redline" salt="sunborn-chat" live className="pg-chat">
+            <div ref={slotRef} className="pg-chat-slot" style={slotH ? { height: slotH } : undefined}>
+            <FieldCanvas field="redline" salt="sunborn-chat" live className={"pg-chat" + (full ? " is-full" : "")}>
               <div className="pg-glass">
-                <div className="pg-thread" aria-live="polite">
+                <div ref={threadRef} className="pg-thread" aria-live="polite">
                   {pg.turns.length === 0 ? (
                     <div className="pg-empty">
                       <div className="pg-empty-grid" aria-hidden="true">
@@ -114,7 +200,7 @@ function PlaygroundBody() {
                         exact hit, a semantic hit and a refused reuse.
                       </p>
                       {nextScenario ? (
-                        <button type="button" className="btn btn-line" onClick={() => pg.send(nextScenario.prompt)} disabled={pg.pending}>
+                        <button type="button" className="btn btn-line" onClick={() => ask(nextScenario.prompt)} disabled={pg.pending}>
                           Start the guided tour
                           <Icon name="arrow" size={15} />
                         </button>
@@ -123,7 +209,7 @@ function PlaygroundBody() {
                   ) : (
                     pg.turns.map((t) => (
                       <div key={t.id} id={`turn-${t.id}`} className="pg-turn">
-                        <TurnView turn={t} latest={t.id === latest?.id} animate={!reduced} onAskAgain={(p) => pg.send(p)} />
+                        <TurnView turn={t} latest={t.id === latest?.id} animate={!reduced} onAskAgain={(p) => ask(p)} />
                       </div>
                     ))
                   )}
@@ -131,7 +217,7 @@ function PlaygroundBody() {
 
                 <div className="pg-dock">
                   {nextScenario ? (
-                    <button type="button" className="pg-next" onClick={() => pg.send(nextScenario.prompt)} disabled={pg.pending}>
+                    <button type="button" className="pg-next" onClick={() => ask(nextScenario.prompt)} disabled={pg.pending}>
                       <span className="mono">
                         Tour {SCENARIOS.indexOf(nextScenario) + 1}/{SCENARIOS.length}
                       </span>
@@ -144,7 +230,7 @@ function PlaygroundBody() {
                     label="Prompt"
                     placeholder={pg.mode === "sim" ? "Ask anything, then ask it again in different words" : `Send a prompt to ${pg.live.baseUrl || DEFAULT_LIVE.baseUrl}`}
                     busy={pg.pending}
-                    onSend={(t) => pg.send(t)}
+                    onSend={(t) => ask(t)}
                     autoFocus
                     hint={
                       <>
@@ -156,6 +242,7 @@ function PlaygroundBody() {
                 </div>
               </div>
             </FieldCanvas>
+            </div>
           </div>
 
         </div>
@@ -276,6 +363,15 @@ function PlaygroundBody() {
       </div>
     </section>
   );
+}
+
+/** clip-path inset that shows only the given viewport rectangle. */
+function insetOf(r: DOMRect): string {
+  const t = Math.max(0, r.top);
+  const l = Math.max(0, r.left);
+  const b = Math.max(0, window.innerHeight - r.bottom);
+  const rt = Math.max(0, window.innerWidth - r.right);
+  return `inset(${t}px ${rt}px ${b}px ${l}px round 30px)`;
 }
 
 function LivePanel({ pg }: { pg: ReturnType<typeof usePlayground> }) {

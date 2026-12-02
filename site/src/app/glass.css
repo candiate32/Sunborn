@@ -528,7 +528,7 @@ html[data-reveal="in-page"]::view-transition-old(root) {
   position: fixed;
   right: 0;
   top: 50%;
-  z-index: 40;
+  z-index: 72;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -565,7 +565,7 @@ html[data-reveal="in-page"]::view-transition-old(root) {
 .pg-scrim {
   position: fixed;
   inset: 0;
-  z-index: 55;
+  z-index: 75;
   background: rgba(20, 10, 12, 0.28);
   opacity: 0;
   pointer-events: none;
@@ -582,7 +582,7 @@ html[data-reveal="in-page"]::view-transition-old(root) {
   top: 0;
   right: 0;
   bottom: 0;
-  z-index: 60;
+  z-index: 80;
   width: min(380px, 92vw);
   max-height: none;
   display: grid;
@@ -627,4 +627,56 @@ html[data-reveal="in-page"]::view-transition-old(root) {
   .pg-drawer-tab {
     transition: none;
   }
+}
+
+/* ---------- /playground: full-screen chat once a question is asked ---------- */
+
+/* The slot keeps the window's place in the page while the chat is lifted
+   out, so the page doesn't jump. */
+.pg-chat-slot {
+  min-width: 0;
+}
+
+.pg-chat.lx-field.is-full {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.pg-chat.is-full .pg-glass {
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.pg-chat.is-full .pg-thread,
+.pg-chat.is-full .pg-dock {
+  width: min(100%, 1080px);
+  justify-self: center;
+}
+
+.pg-chat.is-full .pg-thread {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 40, 40, 0.3) transparent;
+  padding-right: 6px;
+}
+
+.pg-chat.is-full .pg-dock {
+  position: relative;
+  bottom: auto;
+}
+
+.pg-chat.is-full .pg-dock {
+  width: auto;
+  justify-self: stretch;
+  margin-left: calc(max(0px, (100% - 1080px) / 2) + var(--dock-in));
+  margin-right: max(0px, (100% - 1080px) / 2);
+}
+
+.pg-chat.is-full .pg-dock::before {
+  display: none;
 }
