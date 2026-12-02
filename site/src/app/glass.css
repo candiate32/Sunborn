@@ -333,9 +333,12 @@ html[data-reveal="in-page"]::view-transition-old(root) {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  padding: clamp(16px, 2.4vw, 28px) clamp(14px, 2.4vw, 28px) 0;
-  border-radius: clamp(16px, 1.8vw, 22px);
+  --gp: clamp(16px, 2.4vw, 28px);
+  --gr: clamp(16px, 1.8vw, 22px);
+  --dock-in: 0px;
+  gap: 0;
+  padding: var(--gp) var(--gp) 0;
+  border-radius: var(--gr);
   border: 1px solid transparent;
   background:
     linear-gradient(165deg, rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.7) 50%, rgba(255, 255, 255, 0.8)) padding-box,
@@ -359,7 +362,7 @@ html[data-reveal="in-page"]::view-transition-old(root) {
   mix-blend-mode: soft-light;
 }
 
-.pg-glass > * {
+.pg-glass > :not(.pg-dock) {
   position: relative;
 }
 
@@ -372,13 +375,29 @@ html[data-reveal="in-page"]::view-transition-old(root) {
   background: transparent;
 }
 
+/* The dock stays sticky. Once the conversation starts it lines up with the
+   answers (avatar column + gap), and a frosted band keeps the turns that
+   scroll under it from showing through. */
 .pg-chat .pg-dock {
-  bottom: clamp(14px, 2vw, 22px);
-  padding-bottom: clamp(14px, 2.4vw, 28px);
+  position: sticky;
+  bottom: 0;
+  gap: 10px;
+  margin-left: var(--dock-in);
+  padding: 24px 0 var(--gp);
+}
+
+.pg-chat .pg-thread:has(.pg-turn) + .pg-dock {
+  --dock-in: 42px;
 }
 
 .pg-chat .pg-dock::before {
-  background: none;
+  inset: 0 calc(-1 * var(--gp)) 0 calc(-1 * (var(--gp) + var(--dock-in)));
+  border-radius: 0 0 calc(var(--gr) - 1px) calc(var(--gr) - 1px);
+  background: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 22px);
+  mask-image: linear-gradient(180deg, transparent, #000 22px);
 }
 
 .pg-chat .composer {
@@ -392,6 +411,9 @@ html[data-reveal="in-page"]::view-transition-old(root) {
 @media (max-width: 640px) {
   .pg-chat.lx-field {
     margin: 0 -6px;
+  }
+  .pg-chat .pg-thread:has(.pg-turn) + .pg-dock {
+    --dock-in: 0px;
   }
 }
 
