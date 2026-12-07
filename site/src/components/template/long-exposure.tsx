@@ -14,36 +14,31 @@
 //   copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED
 //   "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
 //
-// Sunborn changes: the agency sample content, booking-only links, avatars and
-// star ratings are gone; the marquee shows plain labels; the process timeline,
+// Sunborn changes: the agency sample content and defaults, the booking dialog,
+// the testimonials and star ratings are gone; the marquee shows plain labels;
+// the process timeline,
 // the work section and the footer take their wording from props; a `demo`
 // slot holds the live playground preview; a #section in the URL is honoured
 // on load.
 //
-// Long Exposure Agency Template — a whole automation-agency site in one file:
-// a full-screen pale page, a quiet serif, ink buttons, and every picture a long-exposure
-// blur of some landscape that was never photographed.
-//
+// What is left: a full-screen pale page, a quiet serif, ink buttons, and every
+// picture a long-exposure blur of some landscape that was never photographed.
 // Three pages behind one nav, switched in place: home (hero over a live prism,
-// a client marquee, counting stats, a tabbed services panel, a 45-day process,
-// selected work, kind words, insights, FAQ), the case-study grid with *Load
-// more*, and a case-study page with a back and next button. A booking dialog
-// picks a weekday and a time and validates the form.
+// a marquee, counting stats, a tabbed panel, a process timeline, a work
+// section, docs cards, FAQ), the case grid with *Load more*, and a case page
+// with a back and next button.
 //
 // The pictures are drawn in WebGL2: one shared offscreen context paints every
-// card, banner and the hero into its own 2D canvas. Hover a card and its
-// landscape starts drifting; the hero prism follows the pointer and spins up
-// when clicked. Nothing loads at runtime: no images, no fonts, no fetches.
+// card, banner and the hero into its own 2D canvas. Nothing loads at runtime:
+// no images, no fonts, no fetches.
 import * as React from "react"
 import {
   FieldCanvas,
   clamp,
   hashStr,
-  hexToRgb,
   useReducedMotion,
   type FieldPreset,
   type LxField,
-  type RGB,
 } from "./field"
 import { reveal } from "@/lib/reveal"
 
@@ -54,7 +49,6 @@ export { FieldCanvas, type FieldPreset, type LxField }
 export type LxLink = { label: string; href?: string }
 export type LxStat = { value: number; prefix?: string; suffix?: string; decimals?: number; label: string }
 export type LxSection = { label: string; lead: string; body?: string }
-export type LxQuote = { text: string; name: string; role: string }
 export type LxCase = {
   /** Stable id. `#case:<id>` links straight to the case page. */
   id: string
@@ -71,7 +65,6 @@ export type LxCase = {
   serif?: boolean
   sections?: LxSection[]
   results?: LxStat[]
-  quote?: LxQuote
   stack?: string[]
 }
 export type LxService = { title: string; description: string; points: string[]; flow: string[]; field?: LxField; metric?: string }
@@ -80,12 +73,11 @@ export type LxInsight = { title: string; category: string; read: string; href?: 
 export type LxFaq = { question: string; answer: string }
 export type LxColumn = { title: string; links: LxLink[] }
 export type SocialKind = "x" | "instagram" | "meta" | "linkedin" | "github"
-export type LxBooking = { name: string; email: string; company: string; message: string; date: string; time: string }
 
 export type LongExposureAgencyTemplateProps = {
   /** Word beside the dotted mark in the nav and footer. */
   brand?: string
-  /** In-template hrefs: `#cases`, `#case:<id>`, `#home`, `#book`, `#404`, or a home section (`#services`, `#process`, `#about`, `#work`, `#insights`, `#faq`). */
+  /** In-template hrefs: `#cases`, `#case:<id>`, `#home`, `#404`, or a home section (`#services`, `#process`, `#about`, `#work`, `#insights`, `#faq`). */
   nav?: LxLink[]
   navCta?: LxLink
   hero?: {
@@ -112,13 +104,10 @@ export type LongExposureAgencyTemplateProps = {
   themeSwitch?: boolean
   cases?: LxCase[]
   casesPage?: { title?: string; subtitle?: string; pageSize?: number }
-  testimonials?: LxQuote[]
   insights?: { kicker?: string; title?: string; items?: LxInsight[] }
   faq?: { kicker?: string; title?: string; items?: LxFaq[] }
   cta?: { title?: string; subtitle?: string; action?: LxLink; note?: string; field?: LxField }
   footer?: { tagline?: string; columns?: LxColumn[]; socials?: { kind: SocialKind; href?: string }[]; copyright?: string; credit?: { label: string; name: string; href?: string } }
-  /** Called when the booking form is sent. Resolve `false` or throw to show an error. Without it the send is simulated. */
-  onBook?: (booking: LxBooking) => void | boolean | Promise<unknown>
   /** Which page opens first. */
   initialPage?: "home" | "cases" | { case: string }
   /** CSS font-family for headings. */
@@ -139,16 +128,11 @@ type Page = { name: "home" } | { name: "cases" } | { name: "case"; id: string } 
 type Target =
   | { kind: "none" }
   | { kind: "external" }
-  | { kind: "book" }
   | { kind: "page"; page: Page; section?: string }
 
 /* ------------------------------------------------------------------ logic */
 
 // #region logic
-
-function isEmail(s: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s.trim())
-}
 
 function easeOutCubic(t: number): number {
   const c = clamp(t, 0, 1)
@@ -166,13 +150,12 @@ function formatStat(n: number, decimals = 0): string {
 
 
 
-const SECTIONS = ["services", "process", "about", "clients", "stats", "demo", "work", "testimonials", "insights", "faq", "contact"]
+const SECTIONS = ["services", "process", "about", "clients", "stats", "demo", "work", "insights", "faq", "contact"]
 
 function parseTarget(href: string | undefined, caseIds: string[]): Target {
   if (!href || href === "#") return { kind: "none" }
   if (!href.startsWith("#")) return { kind: "external" }
   const key = href.slice(1).toLowerCase()
-  if (key === "book" || key === "book-a-call") return { kind: "book" }
   if (key === "home" || key === "top") return { kind: "page", page: { name: "home" } }
   if (key === "cases" || key === "case-studies") return { kind: "page", page: { name: "cases" } }
   if (key.startsWith("case:")) {
@@ -188,27 +171,6 @@ function nextIndex(i: number, dir: number, n: number): number {
   return (((i + dir) % n) + n) % n
 }
 
-// The next n weekdays, starting tomorrow.
-function nextWeekdays(from: Date, n: number): Date[] {
-  const out: Date[] = []
-  const d = new Date(from.getFullYear(), from.getMonth(), from.getDate())
-  while (out.length < n) {
-    d.setDate(d.getDate() + 1)
-    const wd = d.getDay()
-    if (wd !== 0 && wd !== 6) out.push(new Date(d))
-  }
-  return out
-}
-
-function dayKey(d: Date): string {
-  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0")
-}
-
-// A believable calendar: about a quarter of the slots are already taken.
-function slotTaken(day: string, time: string): boolean {
-  return hashStr(day + "@" + time) % 4 === 0
-}
-
 function stepAt(days: [number, number][], day: number): number {
   for (let i = 0; i < days.length; i++) if (day >= days[i][0] && day <= days[i][1]) return i
   return days.length - 1
@@ -220,18 +182,12 @@ function stepAt(days: [number, number][], day: number): number {
 const DEFAULT_CASES: LxCase[] = []
 const DEFAULT_SERVICES: LxService[] = []
 const DEFAULT_STEPS: LxStep[] = []
-const DEFAULT_TESTIMONIALS: LxQuote[] = []
 const DEFAULT_INSIGHTS: LxInsight[] = []
 const DEFAULT_FAQ: LxFaq[] = []
 const DEFAULT_CLIENTS: string[] = []
 const DEFAULT_STATS: LxStat[] = []
 
-const DEFAULT_NAV: LxLink[] = [
-  { label: "Case studies", href: "#cases" },
-  { label: "Services", href: "#services" },
-  { label: "About", href: "#about" },
-  { label: "Insights", href: "#insights" },
-]
+const DEFAULT_NAV: LxLink[] = []
 
 const SERIF = '"Newsreader","Source Serif 4","Iowan Old Style","Charter","Bitstream Charter","Times New Roman",Times,serif'
 const SANS = '"Figtree","Inter","Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif'
@@ -448,175 +404,6 @@ function ClientLockup({ name, mark, serif, size = 22 }: { name: string; mark?: n
       <ClientMark variant={mark ?? hashStr(name)} size={Math.round(size * 1.05)} />
       <span>{name}</span>
     </span>
-  )
-}
-
-/* ------------------------------------------------------------------ booking */
-
-const TIMES = ["09:30", "11:00", "14:00", "16:30"]
-
-function BookDialog({ open, onClose, onBook, brand }: { open: boolean; onClose: () => void; onBook?: LongExposureAgencyTemplateProps["onBook"]; brand: string }) {
-  const days = React.useMemo(() => nextWeekdays(new Date(), 5), [open])
-  const [day, setDay] = React.useState(0)
-  const [time, setTime] = React.useState("")
-  const [form, setForm] = React.useState({ name: "", email: "", company: "", message: "" })
-  const [errors, setErrors] = React.useState({} as Record<string, string>)
-  const [status, setStatus] = React.useState("idle" as "idle" | "sending" | "error" | "done")
-  const panel = React.useRef(null as HTMLDivElement | null)
-  const firstField = React.useRef(null as HTMLInputElement | null)
-
-  React.useEffect(() => {
-    if (!open) return
-    const prev = document.activeElement as HTMLElement | null
-    const html = document.documentElement
-    const overflow = html.style.overflow
-    html.style.overflow = "hidden"
-    const id = window.setTimeout(() => firstField.current?.focus(), 60)
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
-      if (e.key === "Tab" && panel.current) {
-        const els = panel.current.querySelectorAll("button:not([disabled]),input,textarea") as NodeListOf<HTMLElement>
-        if (!els.length) return
-        const first = els[0]
-        const lastEl = els[els.length - 1]
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault()
-          lastEl.focus()
-        } else if (!e.shiftKey && document.activeElement === lastEl) {
-          e.preventDefault()
-          first.focus()
-        }
-      }
-    }
-    document.addEventListener("keydown", onKey)
-    return () => {
-      window.clearTimeout(id)
-      document.removeEventListener("keydown", onKey)
-      html.style.overflow = overflow
-      prev?.focus?.()
-    }
-  }, [open, onClose])
-
-  React.useEffect(() => {
-    if (open) return
-    const id = window.setTimeout(() => {
-      setStatus("idle")
-      setErrors({})
-      setTime("")
-    }, 300)
-    return () => window.clearTimeout(id)
-  }, [open])
-
-  if (!open) return null
-  const dk = dayKey(days[day])
-  const fmtDay = (d: Date) => d.toLocaleDateString("en-US", { weekday: "short" })
-  const fmtLong = (d: Date) => d.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    const errs: Record<string, string> = {}
-    if (!form.name.trim()) errs.name = "Tell us who we're talking to."
-    if (!isEmail(form.email)) errs.email = "That email doesn't look right."
-    if (!time) errs.time = "Pick a time that works."
-    setErrors(errs)
-    if (Object.keys(errs).length) return
-    setStatus("sending")
-    const booking: LxBooking = { name: form.name.trim(), email: form.email.trim(), company: form.company.trim(), message: form.message.trim(), date: dk, time }
-    try {
-      const res = onBook ? await onBook(booking) : await new Promise((r) => setTimeout(r, 900))
-      setStatus(res === false ? "error" : "done")
-    } catch {
-      setStatus("error")
-    }
-  }
-
-  return (
-    <div className="lx-modal" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={panel} className="lx-dialog" role="dialog" aria-modal="true" aria-labelledby="lx-book-title">
-        <button type="button" className="lx-x" onClick={onClose} aria-label="Close">
-          <svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-            <path d="M2 2l10 10M12 2L2 12" />
-          </svg>
-        </button>
-        {status === "done" ? (
-          <div className="lx-done">
-            <div className="lx-done-mark">
-              <DotMark size={28} />
-            </div>
-            <h3 id="lx-book-title" className="lx-serif">You're booked.</h3>
-            <p>
-              {fmtLong(days[day])} at {time}. A calendar invite is on its way to <b>{form.email.trim()}</b>.
-            </p>
-            <button type="button" className="lx-btn" onClick={onClose}>
-              Done
-            </button>
-          </div>
-        ) : (
-          <form onSubmit={submit} noValidate>
-            <Pill>Free 30-minute call</Pill>
-            <h3 id="lx-book-title" className="lx-serif">Let's find your hours.</h3>
-            <p className="lx-dialog-sub">Talk to an automation lead at {brand}. No slides, no pitch — just where your week goes.</p>
-            <div className="lx-days" role="radiogroup" aria-label="Day">
-              {days.map((d, i) => (
-                <button
-                  key={dayKey(d)}
-                  type="button"
-                  role="radio"
-                  aria-checked={i === day}
-                  className="lx-day"
-                  data-on={i === day}
-                  onClick={() => {
-                    setDay(i)
-                    setTime("")
-                  }}
-                >
-                  <span>{fmtDay(d)}</span>
-                  <b>{d.getDate()}</b>
-                </button>
-              ))}
-            </div>
-            <div className="lx-times" role="radiogroup" aria-label="Time">
-              {TIMES.map((t) => {
-                const taken = slotTaken(dk, t)
-                return (
-                  <button key={t} type="button" role="radio" aria-checked={time === t} disabled={taken} className="lx-time" data-on={time === t} onClick={() => setTime(t)}>
-                    {t}
-                  </button>
-                )
-              })}
-            </div>
-            {errors.time ? <p className="lx-err">{errors.time}</p> : null}
-            <div className="lx-fields">
-              <label>
-                <span>Name</span>
-                <input ref={firstField} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} aria-invalid={!!errors.name} placeholder="Ada Lovelace" autoComplete="name" />
-                {errors.name ? <em className="lx-err">{errors.name}</em> : null}
-              </label>
-              <label>
-                <span>Work email</span>
-                <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} aria-invalid={!!errors.email} placeholder="ada@company.com" autoComplete="email" />
-                {errors.email ? <em className="lx-err">{errors.email}</em> : null}
-              </label>
-              <label className="lx-span2">
-                <span>Company</span>
-                <input value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} placeholder="Optional" autoComplete="organization" />
-              </label>
-              <label className="lx-span2">
-                <span>What eats most of your week?</span>
-                <textarea rows={3} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} placeholder="Copying orders between three tools…" />
-              </label>
-            </div>
-            {status === "error" ? <p className="lx-err">Something went wrong sending that. Try again?</p> : null}
-            <div className="lx-dialog-foot">
-              <span>{time ? fmtLong(days[day]) + " · " + time : "No time picked yet"}</span>
-              <button type="submit" className="lx-btn" disabled={status === "sending"} data-busy={status === "sending"}>
-                {status === "sending" ? "Booking…" : "Book the call"}
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
-    </div>
   )
 }
 
@@ -936,44 +723,6 @@ function st_label(s: LxStep, i: number, n: number): string {
   return (s.tag ?? "Step " + (i + 1)) + " of " + String(n).padStart(2, "0")
 }
 
-function Testimonials({ items }: { items: LxQuote[] }) {
-  const [i, setI] = React.useState(0)
-  const q = items[i]
-  if (!q) return null
-  return (
-    <section className="lx-section lx-quotes" data-lx-sec="testimonials">
-      <div className="lx-quote lx-rv">
-        <DotMark size={18} />
-        <blockquote className="lx-serif" key={i}>
-          “{q.text}”
-        </blockquote>
-        <div className="lx-quote-by">
-          <Avatar name={q.name} size={36} />
-          <span>
-            <b>{q.name}</b>
-            <small>{q.role}</small>
-          </span>
-        </div>
-        {items.length > 1 ? (
-          <div className="lx-quote-nav">
-            <button type="button" className="lx-round" aria-label="Previous quote" onClick={() => setI(nextIndex(i, -1, items.length))}>
-              <Arrow dir="left" size={13} />
-            </button>
-            <span className="lx-dots-row">
-              {items.map((_, k) => (
-                <button key={k} type="button" aria-label={"Quote " + (k + 1)} data-on={k === i} onClick={() => setI(k)} />
-              ))}
-            </span>
-            <button type="button" className="lx-round" aria-label="Next quote" onClick={() => setI(nextIndex(i, 1, items.length))}>
-              <Arrow size={13} />
-            </button>
-          </div>
-        ) : null}
-      </div>
-    </section>
-  )
-}
-
 function Insights({ kicker, title, items, go }: { kicker: string; title: string; items: LxInsight[]; go: Go }) {
   return (
     <section className="lx-section" data-lx-sec="insights">
@@ -1188,18 +937,6 @@ function CaseDetail({ c, next, go }: { c: LxCase; next: LxCase; go: Go }) {
             <Stats stats={c.results} className="lx-stats-3" />
           </section>
         ) : null}
-        {c.quote ? (
-          <figure className="lx-detail-quote lx-rv">
-            <blockquote className="lx-serif">“{c.quote.text}”</blockquote>
-            <figcaption>
-              <Avatar name={c.quote.name} size={32} />
-              <span>
-                <b>{c.quote.name}</b>
-                <small>{c.quote.role}</small>
-              </span>
-            </figcaption>
-          </figure>
-        ) : null}
         {c.stack && c.stack.length ? (
           <section className="lx-prose-sec lx-rv">
             <Pill>Sources</Pill>
@@ -1252,18 +989,17 @@ function NotFound({ go }: { go: Go }) {
 /* ------------------------------------------------------------------ main */
 
 export default function LongExposureAgencyTemplate({
-  brand = "Orrin",
+  brand = "Brand",
   nav = DEFAULT_NAV,
-  navCta = { label: "Book a free call", href: "#book" },
+  navCta = { label: "Get started" },
   hero: heroIn,
-  clientsTitle = "Companies we have already helped with AI automation",
+  clientsTitle = "",
   clients = DEFAULT_CLIENTS,
   stats = DEFAULT_STATS,
   services: servicesIn,
   process: processIn,
   cases = DEFAULT_CASES,
   casesPage,
-  testimonials = DEFAULT_TESTIMONIALS,
   insights: insightsIn,
   faq: faqIn,
   cta: ctaIn,
@@ -1271,7 +1007,6 @@ export default function LongExposureAgencyTemplate({
   work,
   demo,
   themeSwitch = true,
-  onBook,
   initialPage = "home",
   serif = SERIF,
   sans = SANS,
@@ -1295,43 +1030,17 @@ export default function LongExposureAgencyTemplate({
           : { name: "home" },
   )
   const [pending, setPending] = React.useState(null as { section?: string; top: boolean } | null)
-  const [booking, setBooking] = React.useState(false)
   const [menu, setMenu] = React.useState(false)
   const [theme, setThemeState] = React.useState((defaultTheme === "dark" ? "dark" : "light") as Theme)
   const [themeTouched, setThemeTouched] = React.useState(false)
 
-  const hero = {
-    title: "Automate your business.\nSave hours every day.",
-    subtitle: "We design and deploy AI systems that eliminate manual work, reduce costs, and scale your operations — fast.",
-    primary: { label: "Book a free call", href: "#book" },
-    secondary: { label: "See how it works", href: "#process" },
-    badge: { title: "Automation in 45 days", text: "Clear timeline. Measurable results." },
-    trust: "Trusted by 50+ companies",
-    ...heroIn,
-  }
-  const services = { kicker: "What we build", title: "Everything you need.\nNothing you don't.", items: DEFAULT_SERVICES, ...servicesIn }
-  const process = { kicker: "How it works", title: "From first call to\nfully automated in 45 days.", steps: DEFAULT_STEPS, ...processIn }
-  const insights = { kicker: "Insights", title: "Notes from the\nautomation floor.", items: DEFAULT_INSIGHTS, ...insightsIn }
-  const faq = { kicker: "FAQ", title: "Questions, answered.", items: DEFAULT_FAQ, ...faqIn }
-  const cta = {
-    title: "Start saving time. Start scaling faster.",
-    subtitle: "Let's identify where automation can make the biggest impact on your business.",
-    action: { label: "Book a free call", href: "#book" },
-    note: "No commitment. Just a quick conversation.",
-    ...ctaIn,
-  }
-  const footer = {
-    tagline: "Automating workflows.\nDelivering results.",
-    columns: [
-      { title: "Navigation", links: [{ label: "Home", href: "#home" }, { label: "About", href: "#about" }, { label: "Services", href: "#services" }, { label: "Process", href: "#process" }, { label: "404", href: "#404" }] },
-      { title: "Resources", links: [{ label: "Case studies", href: "#cases" }, { label: "How it works", href: "#process" }, { label: "Insights", href: "#insights" }, { label: "FAQ", href: "#faq" }] },
-      { title: "Legal", links: [{ label: "Terms of service" }, { label: "Privacy policy" }, { label: "Cookie policy" }, { label: "Cookie settings" }] },
-    ],
-    socials: [{ kind: "x" as const }, { kind: "instagram" as const }, { kind: "meta" as const }],
-    copyright: "© " + new Date().getFullYear() + " " + brand + " Inc. All rights reserved.",
-    credit: { label: "Created by", name: "Kedhareswer" },
-    ...footerIn,
-  }
+  const hero = { ...heroIn }
+  const services = { kicker: "", title: "", items: DEFAULT_SERVICES, ...servicesIn }
+  const process = { kicker: "", title: "", steps: DEFAULT_STEPS, ...processIn }
+  const insights = { kicker: "", title: "", items: DEFAULT_INSIGHTS, ...insightsIn }
+  const faq = { kicker: "FAQ", title: "", items: DEFAULT_FAQ, ...faqIn }
+  const cta = { title: "", ...ctaIn }
+  const footer = { columns: [] as LxColumn[], ...footerIn }
   const pageSize = Math.max(1, casesPage?.pageSize ?? 4)
 
   // system theme follows the host's .dark class, then the OS
@@ -1381,10 +1090,6 @@ export default function LongExposureAgencyTemplate({
     e?.preventDefault()
     setMenu(false)
     if (t.kind === "none") return
-    if (t.kind === "book") {
-      setBooking(true)
-      return
-    }
     const same = JSON.stringify(t.page) === JSON.stringify(page)
     const apply = () => {
       if (!same) setPage(t.page)
@@ -1538,19 +1243,18 @@ export default function LongExposureAgencyTemplate({
                   </div>
                   <div className="lx-more">
                     <a href="#cases" className="lx-btn lx-btn-soft" onClick={(e) => go("#cases", e)}>
-                      {work?.more ?? "All case studies"} <Arrow size={12} />
+                      {work?.more ?? "All"} <Arrow size={12} />
                     </a>
                   </div>
                 </section>
               ) : null}
-              {testimonials.length ? <Testimonials items={testimonials} /> : null}
               {insights.items.length ? <Insights kicker={insights.kicker} title={insights.title} items={insights.items} go={go} /> : null}
               {faq.items.length ? <Faq kicker={faq.kicker} title={faq.title} items={faq.items} /> : null}
             </>
           ) : page.name === "cases" ? (
             <CasesPage
-              title={casesPage?.title ?? "Don't take our word for it.\nTake theirs."}
-              subtitle={casesPage?.subtitle ?? "The outcomes speak for themselves. Here's exactly what we built, why we built it, and what happened next."}
+              title={casesPage?.title ?? ""}
+              subtitle={casesPage?.subtitle ?? ""}
               cases={cases}
               pageSize={pageSize}
               go={go}
@@ -1567,7 +1271,6 @@ export default function LongExposureAgencyTemplate({
 
         <Footer brand={brand} footer={footer} go={go} theme={theme} setTheme={setTheme} showSwitch={themeSwitch} />
       </div>
-      <BookDialog open={booking} onClose={() => setBooking(false)} onBook={onBook} brand={brand} />
     </div>
   )
 }
@@ -1668,7 +1371,6 @@ const LX_CSS = `
 .lx-faces{display:flex}
 .lx-faces svg{border-radius:50%;box-shadow:0 0 0 2px rgba(30,32,34,.9)}
 .lx-faces svg+svg{margin-left:-8px}
-.lx-stars{display:block;font-size:11px;letter-spacing:2px;color:#fff}
 .lx-hero-hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.45);opacity:0;transition:opacity .4s}
 .lx-hero-vis:hover .lx-hero-hint{opacity:1}
 
@@ -1799,21 +1501,6 @@ const LX_CSS = `
 .lx-filters button[data-on=true]{background:var(--lx-btn);color:var(--lx-btn-ink)}
 .lx-hero-cases+.lx-cases{margin-top:clamp(36px,5cqw,64px)}
 
-/* ---------- testimonials ---------- */
-.lx-quote{display:flex;flex-direction:column;align-items:center;text-align:center;max-width:860px;margin:0 auto}
-.lx-quote>.lx-dots{opacity:.5}
-.lx-quote blockquote{margin-top:24px;font-size:clamp(26px,3.4cqw,42px);line-height:1.18;letter-spacing:-.025em;animation:lx-fade .6s ease both}
-.lx-quote-by{display:flex;align-items:center;gap:12px;margin-top:28px;text-align:left}
-.lx-quote-by svg,.lx-detail-quote svg,.lx-credit svg{border-radius:50%}
-.lx-quote-by b,.lx-detail-quote b{display:block;font-size:14px;font-weight:500}
-.lx-quote-by small,.lx-detail-quote small{display:block;font-size:13px;color:var(--lx-muted)}
-.lx-quote-nav{display:flex;align-items:center;gap:14px;margin-top:28px}
-.lx-round{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--lx-soft2);transition:background-color .25s,transform .25s}
-.lx-round:hover{transform:scale(1.06)}
-.lx-dots-row{display:flex;gap:6px}
-.lx-dots-row button{width:6px;height:6px;border-radius:6px;background:var(--lx-faint);opacity:.5;transition:width .35s cubic-bezier(.2,.8,.2,1),opacity .3s}
-.lx-dots-row button[data-on=true]{width:22px;opacity:1;background:var(--lx-ink)}
-
 /* ---------- insights ---------- */
 .lx-ins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .lx-ins-card{display:flex;flex-direction:column;gap:14px;padding:6px 6px 20px;border-radius:20px;background:var(--lx-soft);transition:background-color .3s}
@@ -1883,12 +1570,9 @@ const LX_CSS = `
 .lx-banner-tag{top:16px;right:16px;height:32px;padding:0 12px;font-size:12.5px}
 .lx-banner-next{right:16px;bottom:16px}
 .lx-prose{max-width:620px;margin:0 auto;padding-top:clamp(40px,5cqw,64px)}
-.lx-prose-sec+.lx-prose-sec,.lx-prose-sec+.lx-detail-quote,.lx-detail-quote+.lx-prose-sec{margin-top:clamp(40px,5cqw,60px)}
+.lx-prose-sec+.lx-prose-sec{margin-top:clamp(40px,5cqw,60px)}
 .lx-prose-lead{margin-top:18px;font-size:clamp(19px,1.9cqw,22px);line-height:1.42;letter-spacing:-.012em}
 .lx-prose-body{margin-top:18px;color:var(--lx-muted);font-size:14.5px;line-height:1.7}
-.lx-detail-quote{padding:clamp(24px,3cqw,36px);border-radius:18px;background:var(--lx-soft)}
-.lx-detail-quote blockquote{font-size:clamp(22px,2.4cqw,28px);line-height:1.25;letter-spacing:-.02em}
-.lx-detail-quote figcaption{display:flex;align-items:center;gap:12px;margin-top:20px}
 .lx-stack{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
 .lx-stack span{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:10px;background:var(--lx-soft);font-size:13px;color:var(--lx-ink2)}
 .lx-next{display:grid;grid-template-columns:1fr 1.1fr;gap:6px;max-width:860px;margin:clamp(56px,7cqw,96px) auto 0;padding:6px;border-radius:22px;background:var(--lx-soft);transition:background-color .3s}
@@ -1905,38 +1589,6 @@ const LX_CSS = `
 .lx-404{display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(28px,4cqw,56px) 0 clamp(40px,6cqw,80px)}
 .lx-404-img{width:100%;max-width:760px;aspect-ratio:2.4/1;border-radius:28px;display:grid;place-items:center;color:#fff;margin-bottom:36px}
 .lx-404-img>span{font-size:clamp(90px,16cqw,200px);line-height:1;letter-spacing:-.05em;color:transparent;-webkit-text-stroke:1.2px rgba(255,255,255,.85)}
-
-/* ---------- booking dialog ---------- */
-.lx-modal{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;background:rgba(8,10,11,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:lx-fade .3s ease both;overflow-y:auto}
-.lx-dialog{position:relative;width:100%;max-width:520px;padding:28px;border-radius:24px;background:var(--lx-card);color:var(--lx-ink);box-shadow:0 30px 80px -20px rgba(0,0,0,.45);animation:lx-up .45s cubic-bezier(.2,.8,.2,1) both}
-.lx-dialog h3{margin-top:16px;font-size:34px;line-height:1.05;letter-spacing:-.03em}
-.lx-dialog-sub{margin-top:10px;color:var(--lx-muted);font-size:14px;line-height:1.55}
-.lx-x{position:absolute;top:16px;right:16px;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--lx-soft2);transition:transform .25s}
-.lx-x:hover{transform:rotate(90deg)}
-.lx-days{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:22px}
-.lx-day{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 0;border-radius:12px;background:var(--lx-soft);font-size:11.5px;color:var(--lx-muted);transition:background-color .25s,color .25s}
-.lx-day b{font-size:19px;font-weight:500;color:var(--lx-ink);font-variant-numeric:tabular-nums}
-.lx-day[data-on=true]{background:var(--lx-btn);color:var(--lx-btn-ink)}
-.lx-day[data-on=true] b{color:var(--lx-btn-ink)}
-.lx-times{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
-.lx-time{height:38px;border-radius:10px;background:var(--lx-soft);font-size:13px;font-variant-numeric:tabular-nums;transition:background-color .25s,color .25s}
-.lx-time:hover:not([disabled]){background:var(--lx-soft2)}
-.lx-time[data-on=true]{background:var(--lx-btn);color:var(--lx-btn-ink)}
-.lx-time[disabled]{opacity:.38;text-decoration:line-through;cursor:not-allowed}
-.lx-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
-.lx-fields label{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--lx-muted)}
-.lx-span2{grid-column:span 2}
-.lx-fields input,.lx-fields textarea{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--lx-line);background:var(--lx-soft);font-size:14px;outline:none;resize:vertical;transition:border-color .2s,background-color .2s}
-.lx-fields input:focus,.lx-fields textarea:focus{border-color:var(--lx-ink);background:var(--lx-card)}
-.lx-fields input[aria-invalid=true]{border-color:#d4452f}
-.lx-err{display:block;margin-top:6px;font-style:normal;font-size:12.5px;color:#d4452f}
-.lx-dialog-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px}
-.lx-dialog-foot span{font-size:12.5px;color:var(--lx-muted)}
-.lx-done{display:flex;flex-direction:column;align-items:center;text-align:center;padding:20px 0 6px}
-.lx-done-mark{display:grid;place-items:center;width:64px;height:64px;border-radius:20px;background:var(--lx-soft2);animation:lx-spin 1.2s cubic-bezier(.2,.8,.2,1) both}
-.lx-done p{margin:12px 0 24px;color:var(--lx-muted);font-size:14px;max-width:36ch}
-.lx-done b{color:var(--lx-ink);font-weight:500}
-@keyframes lx-spin{from{transform:rotate(-90deg) scale(.6);opacity:0}to{transform:none;opacity:1}}
 
 /* ---------- motion ---------- */
 @keyframes lx-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -1984,14 +1636,7 @@ const LX_CSS = `
 .lx-steps{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -2px;padding:0 2px}
 .lx-steps::-webkit-scrollbar{display:none}
 .lx-step{flex:0 0 62%;scroll-snap-align:start}
-.lx-fields{grid-template-columns:1fr}
-.lx-span2{grid-column:auto}
 .lx-wire{width:12px}
-}
-@media (max-width:560px){
-.lx-fields{grid-template-columns:1fr}
-.lx-span2{grid-column:auto}
-.lx-dialog{padding:22px}
 }
 
 @media (prefers-reduced-motion:reduce){
